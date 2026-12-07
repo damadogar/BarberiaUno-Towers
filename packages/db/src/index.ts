@@ -5,14 +5,18 @@ import { PrismaClient } from "../generated/client/index.js";
 // Re-exporta el cliente generado y todos sus tipos (modelos y enums).
 export * from "../generated/client/index.js";
 
+// Capa de acceso multi-tenant (ADR-0002).
+export * from "./tenant.js";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;
 }
 
 /**
- * Crea un PrismaClient con el driver adapter de node-postgres (Prisma 7).
- * Nota: el cliente que EXIGE tenant_id (ADR-0002) se construye encima de este en E0.4 (motor).
+ * Crea un PrismaClient con el driver adapter de node-postgres (Prisma 7). Es el cliente BASE
+ * (sin restringir): úsalo para tareas de plataforma. Para operaciones de un tenant, envuélvelo
+ * con `createTenantClient` (ADR-0002), que inyecta y filtra `tenantId` en toda consulta.
  */
 export function createPrismaClient(options: CreatePrismaClientOptions = {}): PrismaClient {
   const connectionString = options.connectionString ?? process.env.DATABASE_URL;
