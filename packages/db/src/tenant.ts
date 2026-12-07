@@ -14,10 +14,10 @@ import type { PrismaClient } from "../generated/client/index.js";
  *     forma que la Row Level Security de Postgres filtra incluso consultas crudas y escrituras
  *     anidadas. El cliente base (dueño/superusuario) omite la RLS a propósito.
  *
- * Límite conocido: no uses el `$transaction` interactivo de esta vista (abriría una transacción
- * anidada). Para trabajo transaccional multi-sentencia de un tenant hará falta un helper dedicado
- * que fije rol+GUC una sola vez en la transacción externa (pendiente). Para tareas de plataforma
- * (login de SUPERADMIN, resolución de tenant, auditoría global) úsese el cliente base.
+ * Para trabajo atómico multi-sentencia de un tenant usa `withTenant`, que fija rol+GUC una sola
+ * vez en una transacción (no uses el `$transaction` interactivo del cliente de operaciones sueltas,
+ * que anidaría transacciones). Para tareas de plataforma (login de SUPERADMIN, resolución de
+ * tenant, auditoría global) úsese el cliente base sin restringir.
  */
 
 /**
@@ -82,29 +82,50 @@ export function scopeOperationArgs(operation: string, args: unknown, tenantId: s
   return scoped;
 }
 
-/** Vista del cliente de Prisma restringida a un tenant. */
+/**
+ * Cliente de Prisma con el scoping de tenant inyectado en los argumentos (capa de aplicación),
+ * sin fijar rol ni GUC. Es la base compartida por `createTenantClient` (operaciones sueltas) y
+ * por `withTenant` (transacción atómica), que añaden el contexto de RLS de forma distinta.
+ */
+function createScopedClient(base: PrismaClient, tenantId: string) {
+  return base.$extends({
+    name: "tenant-scope-args",
+    query: {
+      $allModels: {
+        $allOperations({ model, operation, args, query }) {
+          const scoped =
+            model !== undefined && isTenantScopedModel(model)
+              ? (scopeOperationArgs(operation, args, tenantId) as typeof args)
+              : args;
+          return query(scoped);
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Vista del cliente de Prisma restringida a un tenant para operaciones sueltas. Cada operación
+ * corre en su propia transacción con `SET LOCAL ROLE barberia_app` + `app.current_tenant_id`, de
+ * modo que la RLS aísla incluso consultas crudas y escrituras anidadas.
+ *
+ * Para trabajo atómico multi-sentencia de un tenant usa `withTenant` (no el `$transaction` de esta
+ * vista, que abriría una transacción anidada).
+ */
 export function createTenantClient(base: PrismaClient, tenantId: string) {
   if (!tenantId) {
     throw new Error("createTenantClient requiere un tenantId no vacío.");
   }
-
-  return base.$extends({
-    name: "tenant-scope",
+  return createScopedClient(base, tenantId).$extends({
+    name: "tenant-rls-context",
     query: {
       $allModels: {
-        $allOperations({ model, operation, args, query }) {
-          const scopedArgs =
-            model !== undefined && isTenantScopedModel(model)
-              ? (scopeOperationArgs(operation, args, tenantId) as typeof args)
-              : args;
-
-          // Toda operación corre bajo el rol de aplicación + GUC de tenant: así la RLS aísla
-          // incluso lo que el scoping de args no toca (p. ej. la tabla Tenant, por su id).
+        $allOperations({ args, query }) {
           return base
             .$transaction([
               base.$executeRaw`SET LOCAL ROLE "barberia_app"`,
               base.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`,
-              query(scopedArgs),
+              query(args),
             ])
             .then((results) => results[2]);
         },
@@ -114,6 +135,33 @@ export function createTenantClient(base: PrismaClient, tenantId: string) {
 }
 
 export type TenantPrismaClient = ReturnType<typeof createTenantClient>;
+
+/** Cliente de tenant dentro de una transacción (sin los métodos de control a nivel de cliente). */
+export type TenantTransactionClient = Omit<
+  ReturnType<typeof createScopedClient>,
+  "$connect" | "$disconnect" | "$on" | "$use" | "$transaction" | "$extends"
+>;
+
+/**
+ * Ejecuta `fn` dentro de UNA transacción atómica restringida a un tenant: fija el rol de app y el
+ * GUC de tenant una sola vez (la RLS aplica a todas las sentencias) y entrega un cliente con el
+ * scoping de tenant ya aplicado. Si `fn` lanza, toda la transacción se revierte. Úsalo cuando
+ * varias escrituras/lecturas de un mismo tenant deban ser atómicas.
+ */
+export function withTenant<T>(
+  base: PrismaClient,
+  tenantId: string,
+  fn: (tx: TenantTransactionClient) => Promise<T>,
+): Promise<T> {
+  if (!tenantId) {
+    throw new Error("withTenant requiere un tenantId no vacío.");
+  }
+  return createScopedClient(base, tenantId).$transaction(async (tx) => {
+    await tx.$executeRaw`SET LOCAL ROLE "barberia_app"`;
+    await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
+    return fn(tx as TenantTransactionClient);
+  });
+}
 
 /**
  * Resuelve el tenant a partir del host de una petición web (ADR-0002):
