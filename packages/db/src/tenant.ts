@@ -24,7 +24,13 @@ import type { PrismaClient } from "../generated/client/index.js";
  * Modelos que NO llevan `tenantId`. Todo lo demás se considera tenant-scoped por defecto
  * (fail-safe): una tabla de negocio nueva queda aislada sin tener que acordarse de registrarla.
  */
-export const TENANT_UNSCOPED_MODELS = new Set<string>(["Tenant"]);
+export const TENANT_UNSCOPED_MODELS = new Set<string>([
+  "Tenant",
+  // Infraestructura de Better Auth: sin tenantId (el tenant se deriva de User).
+  "Session",
+  "Account",
+  "Verification",
+]);
 
 export function isTenantScopedModel(model: string): boolean {
   return !TENANT_UNSCOPED_MODELS.has(model);
