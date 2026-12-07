@@ -1,0 +1,31 @@
+# Tablero de orquestación — BarberIA
+
+> Lo mantiene **orquesta** (terminal Claude Code). Es el canal **asíncrono** entre los dos
+> carriles de trabajo. No hay chat en vivo entre Claude Code y Gemini: la coordinación
+> ocurre por **git** (ramas/PR) y por este archivo. El usuario (DAG) hace de relé para lo urgente.
+
+## Carriles y ramas
+
+| Carril | Herramienta | Rama | Dueño de |
+|---|---|---|---|
+| **A — Columna datos/backend** (ruta crítica) | Claude Code | `etapa-0/datos-backend` | `packages/db`, `packages/core`, `packages/jobs`, `apps/worker`, servidor/auth de `apps/web`, seed, tests de aislamiento |
+| **B — Infra + UI + docs** (desacoplado) | Gemini | `etapa-0/infra-ui-docs` | `infra/`, UI presentacional de `apps/web` (layout, shell del panel, tema, componentes, páginas públicas estáticas), `docs/` |
+
+`main` es la base compartida. Cada carril ramifica desde `main` y mergea por PR. **Nadie toca el paquete del otro.** Solo el carril A crea/corre migraciones.
+
+## Contrato congelado (borde entre carriles)
+
+Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/roles y stub `useSession()` mockeado para que la UI de B compile sin el auth real, y nombres/tipos de jobs en `packages/jobs`. Cambios al contrato pasan por orquesta y se re-congelan con nota en la bitácora.
+
+## Puntos de sincronización
+
+- [ ] **SYNC 0 — Scaffold + contratos en `main`.** Lo hace el carril A. Hasta que esté, el carril B **no codifica** (puede clonar, leer `PROYECTO.md` y preparar). *Estado: pendiente.*
+- [ ] **SYNC 1 — Integración + cierre Etapa 0.** Lo hace el carril A: cablea UI real al auth, corre seed y tests de aislamiento, levanta todo con un comando.
+
+## Estado actual
+
+- 2026-12-06 — Repo en GitHub (SHA-1), `main` con docs. Orquesta arranca el scaffold (SYNC 0). Gemini: ver `BRIEF-GEMINI.md`, clonar y esperar SYNC 0.
+
+## Bitácora
+
+- 2026-12-06 · orquesta · Repo inicializado y publicado; creado tablero y brief de Gemini.
