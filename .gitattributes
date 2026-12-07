@@ -1,0 +1,8 @@
+# Finales de línea LF en todo el repo (evita errores en Docker y scripts desde Windows)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary

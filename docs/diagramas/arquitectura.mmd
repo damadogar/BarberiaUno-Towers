@@ -1,0 +1,36 @@
+flowchart LR
+    subgraph EXT ["Servicios externos: solo los que cobran por consumo"]
+        WA["WhatsApp Cloud API · Meta<br/>mensajes y WhatsApp Flows"]
+        AI["API de Claude<br/>Haiku 5.5 chat · Sonnet 5.5 visión"]
+    end
+
+    subgraph VPS ["VPS Hostinger KVM 2 · Docker Compose"]
+        CADDY["Caddy<br/>HTTPS automático y dominio de cada barbería"]
+        subgraph APPS ["Mismo código TypeScript · monorepo"]
+            WEB["web · Next.js<br/>sitio público, panel, API,<br/>webhook de WhatsApp, endpoint de Flows"]
+            WORKER["worker · Node.js + pg-boss<br/>agente IA, recordatorios, reportes,<br/>cumpleaños, estadísticas nocturnas"]
+            CORE["packages/core<br/>reglas de negocio"]
+        end
+        PG[("PostgreSQL 18<br/>datos por barbería + colas de pg-boss")]
+        WH["whisper.cpp · opcional<br/>transcribe audios en el servidor"]
+        KUMA["Uptime Kuma"]
+        BK["Backup diario pg_dump"]
+        SMTP["Correo del dominio · SMTP"]
+    end
+
+    CLI(["Cliente"]) -- "WhatsApp" --> WA
+    CLI -- "navegador" --> CADDY
+    STAFF(["Dueño, asesor y barberos<br/>panel instalable con notificaciones push"]) --> CADDY
+    CADDY --> WEB
+    WA -- "webhook" --> CADDY
+    WEB -- "encola el mensaje" --> PG
+    WORKER -- "toma trabajos" --> PG
+    WEB --> CORE
+    WORKER --> CORE
+    CORE --> PG
+    WORKER -- "envía mensajes" --> WA
+    WORKER --> AI
+    WORKER --> WH
+    WORKER --> SMTP
+    KUMA -.-> WEB
+    BK -.-> PG

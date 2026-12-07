@@ -1,0 +1,53 @@
+flowchart TD
+    A(["Cliente escribe al WhatsApp de la barbería"]) --> B{"¿Primera vez que escribe?"}
+    B -- "Sí" --> B1["Aviso corto de tratamiento de datos + saludo"]
+    B -- "No" --> B2["Saludo por su nombre"]
+    B1 --> M
+    B2 --> M
+    M{"Menú principal"}
+    M -- "Agendar cita" --> S["Abre el formulario de reserva<br/>dentro del chat"]
+    M -- "Ver servicios y precios" --> P["Envía precios y vuelve al menú"] --> M
+    M -- "Mis citas" --> MC["Ver, reprogramar o cancelar"]
+    M -- "Hablar con un asesor" --> H
+    M -- "Texto libre o audio" --> IA["Agente IA interpreta la intención"] --> M
+
+    H{"¿Asesor en horario?"}
+    H -- "Sí" --> H1["Notifica al asesor, pausa el bot en ese chat<br/>y el asesor responde"]
+    H -- "No" --> H2["Avisa el horario del asesor<br/>y ofrece agendar sola"] --> M
+
+    S --> FL
+
+    subgraph WAF ["Formulario dentro de WhatsApp · WhatsApp Flows"]
+        FL["Servicio"] --> FB["Barbero o Me da igual"]
+        FB --> FD["Fecha"]
+        FD --> FH["Hora libre: queda apartada 10 min"]
+        FH --> FN{"¿Cliente ya registrado?"}
+        FN -- "No" --> FF["Formulario corto<br/>nombre, apellido, cumpleaños, correo opcional<br/>+ autorización de datos + permiso de promociones"]
+        FN -- "Sí" --> FR["Resumen + Confirmar"]
+        FF --> W7(["Cita creada"])
+        FR --> W7
+    end
+
+    S -. "Ver agenda completa" .-> WEB["Web de la barbería<br/>misma API de reservas<br/>también para quien llega desde Google"]
+    WEB -.-> W7
+
+    W7 --> C["Confirmación por WhatsApp y correo<br/>servicio, barbero, fecha, hora, precio, ubicación"]
+    C --> PR{"¿La barbería tiene plan Premium?"}
+    PR -- "Sí" --> F1{"¿Quiere recomendación de corte<br/>según su rostro y barba?"}
+    F1 -- "Sí" --> F2["Autoriza uso de foto + envía selfie"]
+    F2 --> F3["IA analiza rostro y barba<br/>y elige 3 estilos del catálogo"]
+    F3 --> F4["Cliente elige 1 estilo<br/>queda guardado en la cita y la foto se borra"]
+    F1 -- "No" --> R
+    PR -- "No" --> R
+    F4 --> R
+
+    R["Recordatorios según el tiempo que falta<br/>más de 24 h: 24 h y 2 h antes<br/>3 a 24 h: 2 h antes<br/>1 a 3 h: 20 min antes<br/>menos de 1 h: ninguno"]
+    R --> R1{"¿Confirma en el recordatorio?"}
+    R1 -- "Reprogramar o cancelar" --> MC
+    R1 -- "Confirmo o sin respuesta" --> BA["15 min antes: notificación push al barbero<br/>cliente, servicio y estilo elegido"]
+    BA --> CI["Cierre del servicio en el panel<br/>asistió o no llegó, valor cobrado, medio de pago"]
+    CI -- "No llegó" --> NS["Marca de inasistencia"]
+    CI -- "Asistió" --> RV["2 h después: calificación interna<br/>barbero, servicio, herramientas, higiene"]
+    RV --> G["Enlace a reseña en Google<br/>se envía a todos, sin filtrar"]
+    CI -- "Asistió" --> FI["Suma 1 visita a la fidelización"]
+    MC --> M

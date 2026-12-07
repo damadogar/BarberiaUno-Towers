@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Modelo barberías: diagramas</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;background:#fafafa;color:#222}h1{font-size:22px}h2{font-size:18px;margin-top:40px}.box{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;overflow:auto}</style>
+</head><body><h1>Modelo barberías: diagramas</h1>
+<h2>1. Flujo de agendamiento</h2><div class="box"><pre class="mermaid">flowchart TD
+    A([&quot;Cliente escribe al WhatsApp de la barbería&quot;]) --&gt; B{&quot;¿Primera vez que escribe?&quot;}
+    B -- &quot;Sí&quot; --&gt; B1[&quot;Aviso corto de tratamiento de datos + saludo&quot;]
+    B -- &quot;No&quot; --&gt; B2[&quot;Saludo por su nombre&quot;]
+    B1 --&gt; M
+    B2 --&gt; M
+    M{&quot;Menú principal&quot;}
+    M -- &quot;Agendar cita&quot; --&gt; S[&quot;Abre el formulario de reserva&lt;br/&gt;dentro del chat&quot;]
+    M -- &quot;Ver servicios y precios&quot; --&gt; P[&quot;Envía precios y vuelve al menú&quot;] --&gt; M
+    M -- &quot;Mis citas&quot; --&gt; MC[&quot;Ver, reprogramar o cancelar&quot;]
+    M -- &quot;Hablar con un asesor&quot; --&gt; H
+    M -- &quot;Texto libre o audio&quot; --&gt; IA[&quot;Agente IA interpreta la intención&quot;] --&gt; M
+
+    H{&quot;¿Asesor en horario?&quot;}
+    H -- &quot;Sí&quot; --&gt; H1[&quot;Notifica al asesor, pausa el bot en ese chat&lt;br/&gt;y el asesor responde&quot;]
+    H -- &quot;No&quot; --&gt; H2[&quot;Avisa el horario del asesor&lt;br/&gt;y ofrece agendar sola&quot;] --&gt; M
+
+    S --&gt; FL
+
+    subgraph WAF [&quot;Formulario dentro de WhatsApp · WhatsApp Flows&quot;]
+        FL[&quot;Servicio&quot;] --&gt; FB[&quot;Barbero o Me da igual&quot;]
+        FB --&gt; FD[&quot;Fecha&quot;]
+        FD --&gt; FH[&quot;Hora libre: queda apartada 10 min&quot;]
+        FH --&gt; FN{&quot;¿Cliente ya registrado?&quot;}
+        FN -- &quot;No&quot; --&gt; FF[&quot;Formulario corto&lt;br/&gt;nombre, apellido, cumpleaños, correo opcional&lt;br/&gt;+ autorización de datos + permiso de promociones&quot;]
+        FN -- &quot;Sí&quot; --&gt; FR[&quot;Resumen + Confirmar&quot;]
+        FF --&gt; W7([&quot;Cita creada&quot;])
+        FR --&gt; W7
+    end
+
+    S -. &quot;Ver agenda completa&quot; .-&gt; WEB[&quot;Web de la barbería&lt;br/&gt;misma API de reservas&lt;br/&gt;también para quien llega desde Google&quot;]
+    WEB -.-&gt; W7
+
+    W7 --&gt; C[&quot;Confirmación por WhatsApp y correo&lt;br/&gt;servicio, barbero, fecha, hora, precio, ubicación&quot;]
+    C --&gt; PR{&quot;¿La barbería tiene plan Premium?&quot;}
+    PR -- &quot;Sí&quot; --&gt; F1{&quot;¿Quiere recomendación de corte&lt;br/&gt;según su rostro y barba?&quot;}
+    F1 -- &quot;Sí&quot; --&gt; F2[&quot;Autoriza uso de foto + envía selfie&quot;]
+    F2 --&gt; F3[&quot;IA analiza rostro y barba&lt;br/&gt;y elige 3 estilos del catálogo&quot;]
+    F3 --&gt; F4[&quot;Cliente elige 1 estilo&lt;br/&gt;queda guardado en la cita y la foto se borra&quot;]
+    F1 -- &quot;No&quot; --&gt; R
+    PR -- &quot;No&quot; --&gt; R
+    F4 --&gt; R
+
+    R[&quot;Recordatorios según el tiempo que falta&lt;br/&gt;más de 24 h: 24 h y 2 h antes&lt;br/&gt;3 a 24 h: 2 h antes&lt;br/&gt;1 a 3 h: 20 min antes&lt;br/&gt;menos de 1 h: ninguno&quot;]
+    R --&gt; R1{&quot;¿Confirma en el recordatorio?&quot;}
+    R1 -- &quot;Reprogramar o cancelar&quot; --&gt; MC
+    R1 -- &quot;Confirmo o sin respuesta&quot; --&gt; BA[&quot;15 min antes: notificación push al barbero&lt;br/&gt;cliente, servicio y estilo elegido&quot;]
+    BA --&gt; CI[&quot;Cierre del servicio en el panel&lt;br/&gt;asistió o no llegó, valor cobrado, medio de pago&quot;]
+    CI -- &quot;No llegó&quot; --&gt; NS[&quot;Marca de inasistencia&quot;]
+    CI -- &quot;Asistió&quot; --&gt; RV[&quot;2 h después: calificación interna&lt;br/&gt;barbero, servicio, herramientas, higiene&quot;]
+    RV --&gt; G[&quot;Enlace a reseña en Google&lt;br/&gt;se envía a todos, sin filtrar&quot;]
+    CI -- &quot;Asistió&quot; --&gt; FI[&quot;Suma 1 visita a la fidelización&quot;]
+    MC --&gt; M
+</pre></div>
+<h2>2. Arquitectura</h2><div class="box"><pre class="mermaid">flowchart LR
+    subgraph EXT [&quot;Servicios externos: solo los que cobran por consumo&quot;]
+        WA[&quot;WhatsApp Cloud API · Meta&lt;br/&gt;mensajes y WhatsApp Flows&quot;]
+        AI[&quot;API de Claude&lt;br/&gt;Haiku 5.5 chat · Sonnet 5.5 visión&quot;]
+    end
+
+    subgraph VPS [&quot;VPS Hostinger KVM 2 · Docker Compose&quot;]
+        CADDY[&quot;Caddy&lt;br/&gt;HTTPS automático y dominio de cada barbería&quot;]
+        subgraph APPS [&quot;Mismo código TypeScript · monorepo&quot;]
+            WEB[&quot;web · Next.js&lt;br/&gt;sitio público, panel, API,&lt;br/&gt;webhook de WhatsApp, endpoint de Flows&quot;]
+            WORKER[&quot;worker · Node.js + pg-boss&lt;br/&gt;agente IA, recordatorios, reportes,&lt;br/&gt;cumpleaños, estadísticas nocturnas&quot;]
+            CORE[&quot;packages/core&lt;br/&gt;reglas de negocio&quot;]
+        end
+        PG[(&quot;PostgreSQL 18&lt;br/&gt;datos por barbería + colas de pg-boss&quot;)]
+        WH[&quot;whisper.cpp · opcional&lt;br/&gt;transcribe audios en el servidor&quot;]
+        KUMA[&quot;Uptime Kuma&quot;]
+        BK[&quot;Backup diario pg_dump&quot;]
+        SMTP[&quot;Correo del dominio · SMTP&quot;]
+    end
+
+    CLI([&quot;Cliente&quot;]) -- &quot;WhatsApp&quot; --&gt; WA
+    CLI -- &quot;navegador&quot; --&gt; CADDY
+    STAFF([&quot;Dueño, asesor y barberos&lt;br/&gt;panel instalable con notificaciones push&quot;]) --&gt; CADDY
+    CADDY --&gt; WEB
+    WA -- &quot;webhook&quot; --&gt; CADDY
+    WEB -- &quot;encola el mensaje&quot; --&gt; PG
+    WORKER -- &quot;toma trabajos&quot; --&gt; PG
+    WEB --&gt; CORE
+    WORKER --&gt; CORE
+    CORE --&gt; PG
+    WORKER -- &quot;envía mensajes&quot; --&gt; WA
+    WORKER --&gt; AI
+    WORKER --&gt; WH
+    WORKER --&gt; SMTP
+    KUMA -.-&gt; WEB
+    BK -.-&gt; PG
+</pre></div>
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:true,flowchart:{htmlLabels:true}});</script>
+</body></html>
