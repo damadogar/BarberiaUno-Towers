@@ -1,0 +1,6 @@
+/**
+ * @barberia/core — reglas de negocio puras (funciones puras con tests).
+ * Aquí viven disponibilidad, apartados, recordatorios, comisiones, fidelización,
+ * cumpleaños, ranking y estadísticas. web y worker solo las consumen.
+ */
+export * from "./auth/roles";

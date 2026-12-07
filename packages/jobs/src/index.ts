@@ -1,0 +1,16 @@
+/**
+ * @barberia/jobs — nombres, datos y programación de los trabajos de pg-boss.
+ * Compartido entre web (encola) y worker (procesa), para que ambos usen el mismo contrato.
+ */
+export const JOB_NAMES = {
+  /** Trabajo de prueba de la Etapa 0: valida que pg-boss procesa trabajos encolados. */
+  TEST_ECHO: "test.echo",
+} as const;
+
+export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
+
+/** Datos del trabajo de prueba. */
+export interface TestEchoPayload {
+  message: string;
+  enqueuedAt: string;
+}

@@ -24,7 +24,11 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 
 ## Estado actual
 
-- 2026-12-06 — Repo en GitHub (SHA-1), `main` con docs. Orquesta arranca el scaffold (SYNC 0). Gemini: ver `BRIEF-GEMINI.md`, clonar y esperar SYNC 0.
+> **Ejecución en paralelo con Gemini POSPUESTA** (decisión de DAG, 2026-12-06). Por ahora
+> todo se ejecuta en **un solo carril** (Claude Code), de forma orquestada con el equipo
+> enterprise. El `BRIEF-GEMINI.md` queda listo para cuando se retome el paralelo.
+
+- 2026-12-06 — Repo en GitHub (SHA-1), `main` con docs. Scaffold del monorepo (E0.1) en curso en `main` por eneida.
 
 ## Bitácora
 

@@ -1,0 +1,4 @@
+{
+  "extends": "@barberia/config/tsconfig.base.json",
+  "include": ["src"]
+}
