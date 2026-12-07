@@ -4,15 +4,20 @@ import type { PrismaClient } from "../generated/client/index.js";
  * Capa de acceso multi-tenant (ADR-0002, cumplimiento a nivel de aplicación).
  *
  * `createTenantClient(base, tenantId)` devuelve una vista del cliente de Prisma restringida a un
- * tenant: inyecta `tenantId` en el `where` de lecturas y mutaciones y en el `data` de escrituras,
- * de modo que ninguna consulta pueda ver ni tocar filas de otro tenant. Gracias a
- * `extendedWhereUnique` (GA en Prisma 7) el filtro de tenant también se aplica a `findUnique`,
- * `update` y `delete` por clave única, sin huecos.
+ * tenant. Aísla por partida doble (defensa en profundidad, ADR-0002):
  *
- * Límite conocido: las escrituras anidadas (nested writes) deben incluir `tenantId` explícito en
- * cada nivel. La RLS de Postgres (defensa en profundidad, paso siguiente) cubre ese caso y las
- * consultas crudas. Para tareas de plataforma (login de SUPERADMIN, resolución de tenant,
- * auditoría global) úsese el cliente base sin restringir.
+ *  1. A nivel de aplicación, inyecta `tenantId` en el `where` de lecturas y mutaciones y en el
+ *     `data` de escrituras. Gracias a `extendedWhereUnique` (GA en Prisma 7) el filtro también
+ *     aplica a `findUnique`, `update` y `delete` por clave única, sin huecos.
+ *  2. A nivel de motor, ejecuta cada operación dentro de una transacción que hace
+ *     `SET LOCAL ROLE barberia_app` (rol sin bypass de RLS) y fija `app.current_tenant_id`, de
+ *     forma que la Row Level Security de Postgres filtra incluso consultas crudas y escrituras
+ *     anidadas. El cliente base (dueño/superusuario) omite la RLS a propósito.
+ *
+ * Límite conocido: no uses el `$transaction` interactivo de esta vista (abriría una transacción
+ * anidada). Para trabajo transaccional multi-sentencia de un tenant hará falta un helper dedicado
+ * que fije rol+GUC una sola vez en la transacción externa (pendiente). Para tareas de plataforma
+ * (login de SUPERADMIN, resolución de tenant, auditoría global) úsese el cliente base.
  */
 
 /**
@@ -88,10 +93,20 @@ export function createTenantClient(base: PrismaClient, tenantId: string) {
     query: {
       $allModels: {
         $allOperations({ model, operation, args, query }) {
-          if (model === undefined || !isTenantScopedModel(model)) {
-            return query(args);
-          }
-          return query(scopeOperationArgs(operation, args, tenantId) as typeof args);
+          const scopedArgs =
+            model !== undefined && isTenantScopedModel(model)
+              ? (scopeOperationArgs(operation, args, tenantId) as typeof args)
+              : args;
+
+          // Toda operación corre bajo el rol de aplicación + GUC de tenant: así la RLS aísla
+          // incluso lo que el scoping de args no toca (p. ej. la tabla Tenant, por su id).
+          return base
+            .$transaction([
+              base.$executeRaw`SET LOCAL ROLE "barberia_app"`,
+              base.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`,
+              query(scopedArgs),
+            ])
+            .then((results) => results[2]);
         },
       },
     },

@@ -28,7 +28,7 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 > todo se ejecuta en **un solo carril** (Claude Code), de forma orquestada con el equipo
 > enterprise. El `BRIEF-GEMINI.md` queda listo para cuando se retome el paralelo.
 
-- 2026-12-07 — Etapa 0 en un solo carril (Claude Code). Hecho: E0.1 scaffold, E0.3 esquema, E0.2 infra+worker con migración, E0.4 capa de acceso multi-tenant (app-layer). Sigue: endurecer con RLS de Postgres, luego E0.5 (Better Auth).
+- 2026-12-07 — Etapa 0 en un solo carril (Claude Code). Hecho: E0.1 scaffold, E0.3 esquema, E0.2 infra+worker con migración, E0.4 acceso multi-tenant (app-layer + RLS de Postgres). Sigue: E0.5 (Better Auth + roles).
 
 ## Bitácora
 
@@ -36,4 +36,5 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 - 2026-12-06 · eneida · E0.1 scaffold del monorepo (pnpm+turbo+config) en `main`; typecheck/test/lint verdes.
 - 2026-12-07 · andulfo · E0.3 esquema Prisma (§9, 26 modelos, multi-tenant) válido y cliente generado; `prisma.config.ts` para Migrate. Pendiente migración+seed (requiere Docker).
 - 2026-12-07 · baluarte+motor · E0.2 `infra/docker-compose.dev.yml` (PostgreSQL 18, puerto host 5433 por colisión con un PG local en 5432) y worker con pg-boss (trabajo de prueba + cron) verificados. Migración inicial `init` aplicada (27 modelos). `datasource.url` en `prisma.config.ts` para Migrate.
-- 2026-12-07 · motor+eneida · E0.4 capa de acceso multi-tenant (`packages/db/src/tenant.ts`): `createTenantClient` inyecta/filtra `tenantId` en toda operación (incl. findUnique/update/delete por `extendedWhereUnique`), `resolveTenantByHost` por dominio/subdominio. 10 tests unitarios + aislamiento verificado contra la BD. Pendiente: RLS (defensa en profundidad) y escrituras anidadas.
+- 2026-12-07 · motor+eneida · E0.4 capa de acceso multi-tenant (`packages/db/src/tenant.ts`): `createTenantClient` inyecta/filtra `tenantId` en toda operación (incl. findUnique/update/delete por `extendedWhereUnique`), `resolveTenantByHost` por dominio/subdominio. 10 tests unitarios + aislamiento verificado contra la BD.
+- 2026-12-07 · andulfo+destroyer · RLS de Postgres (migración `tenant_rls`): rol `barberia_app` sin login ni bypass; `createTenantClient` fija `SET LOCAL ROLE` + `app.current_tenant_id` por transacción; política `tenant_isolation` (USING+WITH CHECK) en las 27 tablas. Verificado: vista, consulta cruda, WITH CHECK y deny-por-defecto; el dueño omite RLS. Cabo suelto declarado: `$transaction` interactivo del cliente de tenant (futuro helper).
