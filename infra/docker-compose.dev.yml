@@ -1,0 +1,30 @@
+# Entorno de desarrollo local: solo PostgreSQL 18.
+# pg-boss (colas y cron) usa esta misma base en su propio esquema `pgboss`.
+# Uso:  docker compose -f infra/docker-compose.dev.yml --env-file .env up -d
+name: barberia-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: barberia-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barberia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-barberia}
+      POSTGRES_DB: ${POSTGRES_DB:-barberia}
+    # Host en 5433 para no chocar con un PostgreSQL ya instalado en el 5432.
+    # Dentro del contenedor y de la red sigue siendo 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      # PostgreSQL 18+ recomienda montar en /var/lib/postgresql (no en .../data);
+      # los datos quedan en un subdirectorio por versión mayor.
+      - barberia_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barberia} -d ${POSTGRES_DB:-barberia}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  barberia_pgdata:

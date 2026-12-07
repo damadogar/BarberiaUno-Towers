@@ -5,6 +5,8 @@
 export const JOB_NAMES = {
   /** Trabajo de prueba de la Etapa 0: valida que pg-boss procesa trabajos encolados. */
   TEST_ECHO: "test.echo",
+  /** Tarea cron de prueba de la Etapa 0: valida la programación periódica de pg-boss. */
+  TEST_CRON: "test.cron",
 } as const;
 
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];

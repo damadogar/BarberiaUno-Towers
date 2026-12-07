@@ -28,10 +28,11 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 > todo se ejecuta en **un solo carril** (Claude Code), de forma orquestada con el equipo
 > enterprise. El `BRIEF-GEMINI.md` queda listo para cuando se retome el paralelo.
 
-- 2026-12-06 — Repo en GitHub (SHA-1), `main` con docs. Scaffold del monorepo (E0.1) en curso en `main` por eneida.
+- 2026-12-07 — Etapa 0 en un solo carril (Claude Code). Hecho: E0.1 scaffold, E0.3 esquema, E0.2 infra+worker con migración aplicada. Sigue: E0.4 (capa de acceso multi-tenant).
 
 ## Bitácora
 
 - 2026-12-06 · orquesta · Repo inicializado y publicado; creado tablero y brief de Gemini.
 - 2026-12-06 · eneida · E0.1 scaffold del monorepo (pnpm+turbo+config) en `main`; typecheck/test/lint verdes.
 - 2026-12-07 · andulfo · E0.3 esquema Prisma (§9, 26 modelos, multi-tenant) válido y cliente generado; `prisma.config.ts` para Migrate. Pendiente migración+seed (requiere Docker).
+- 2026-12-07 · baluarte+motor · E0.2 `infra/docker-compose.dev.yml` (PostgreSQL 18, puerto host 5433 por colisión con un PG local en 5432) y worker con pg-boss (trabajo de prueba + cron) verificados. Migración inicial `init` aplicada (27 modelos). `datasource.url` en `prisma.config.ts` para Migrate.
