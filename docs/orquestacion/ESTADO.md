@@ -33,3 +33,5 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 ## Bitácora
 
 - 2026-12-06 · orquesta · Repo inicializado y publicado; creado tablero y brief de Gemini.
+- 2026-12-06 · eneida · E0.1 scaffold del monorepo (pnpm+turbo+config) en `main`; typecheck/test/lint verdes.
+- 2026-12-07 · andulfo · E0.3 esquema Prisma (§9, 26 modelos, multi-tenant) válido y cliente generado; `prisma.config.ts` para Migrate. Pendiente migración+seed (requiere Docker).

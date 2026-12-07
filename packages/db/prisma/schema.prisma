@@ -1,0 +1,682 @@
+// Esquema de datos de BarberIA — sección 9 de docs/PROYECTO.md.
+// Multi-tenant por columna `tenantId` en toda tabla de negocio (ADR-0002).
+// Zona horaria America/Bogota en la app; instantes guardados en UTC (timestamptz).
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// Enums
+// ============================================================
+
+enum Plan {
+  BASICO
+  PRO
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVA
+  EN_MORA
+  SUSPENDIDA
+}
+
+enum StaffRole {
+  SUPERADMIN
+  ADMIN
+  ASESOR
+  BARBERO
+}
+
+enum AppointmentStatus {
+  PENDIENTE
+  CONFIRMADA
+  ATENDIDA
+  NO_LLEGO
+  CANCELADA
+}
+
+enum AppointmentOrigin {
+  WHATSAPP
+  WEB
+  ASESOR
+  SIN_CITA
+}
+
+enum PaymentMethod {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  OTRO
+}
+
+enum FreeReason {
+  CUMPLEANOS
+  FIDELIZACION
+}
+
+enum ReminderType {
+  H24
+  H2
+  MIN20
+}
+
+enum ReminderStatus {
+  PROGRAMADO
+  ENVIADO
+  CANCELADO
+  FALLIDO
+}
+
+enum LoyaltyEventType {
+  VISITA
+  CORTE_GRATIS_GANADO
+  CORTE_GRATIS_USADO
+  CUMPLEANOS
+}
+
+enum ConversationState {
+  BOT
+  ASESOR
+}
+
+enum MessageDirection {
+  ENTRANTE
+  SALIENTE
+}
+
+enum MessageType {
+  TEXTO
+  IMAGEN
+  AUDIO
+  PLANTILLA
+  INTERACTIVO
+  OTRO
+}
+
+enum UsageService {
+  WHATSAPP
+  CLAUDE
+}
+
+enum ReportType {
+  SERVICIOS_TOTALES
+  SERVICIOS_POR_BARBERO
+  CRECIMIENTO_MENSUAL
+}
+
+enum ReportFrequency {
+  DIARIA
+  SEMANAL
+  MENSUAL
+}
+
+enum ReportChannel {
+  CORREO
+  WHATSAPP
+}
+
+enum ScheduleExceptionType {
+  LIBRE
+  HORARIO_ESPECIAL
+}
+
+enum ConsentType {
+  TRATAMIENTO_DATOS
+  MARKETING
+  USO_FOTO
+}
+
+// ============================================================
+// Tenancy y plataforma
+// ============================================================
+
+model Tenant {
+  id              String   @id @default(cuid())
+  nombre          String
+  slug            String   @unique
+  dominio         String?  @unique
+  plan            Plan     @default(BASICO)
+  zonaHoraria     String   @default("America/Bogota")
+  configuracion   Json     @default("{}")
+  whatsappPhoneId String?  @unique
+  googleReviewUrl String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  features             TenantFeature[]
+  users                User[]
+  barbers              Barber[]
+  barberSchedules      BarberSchedule[]
+  scheduleExceptions   ScheduleException[]
+  services             Service[]
+  barberServices       BarberService[]
+  customers            Customer[]
+  appointments         Appointment[]
+  slotHolds            SlotHold[]
+  serviceClosures      ServiceClosure[]
+  reminders            Reminder[]
+  ratings              Rating[]
+  loyaltyEvents        LoyaltyEvent[]
+  conversations        Conversation[]
+  messageLogs          MessageLog[]
+  styleCatalog         StyleCatalog[]
+  styleAnalyses        StyleAnalysis[]
+  pushSubscriptions    PushSubscription[]
+  usageCosts           UsageCost[]
+  reportSchedules      ReportSchedule[]
+  dailyStats           DailyStat[]
+  subscription         Subscription?
+  subscriptionPayments SubscriptionPayment[]
+  consents             Consent[]
+  auditLogs            AuditLog[]
+}
+
+model TenantFeature {
+  id       String  @id @default(cuid())
+  tenantId String
+  feature  String
+  activo   Boolean @default(true)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, feature])
+}
+
+/// Suscripción de la barbería a la plataforma (la paga la barbería a DAG). §2.
+model Subscription {
+  id           String             @id @default(cuid())
+  tenantId     String             @unique
+  plan         Plan
+  valorMensual Decimal            @db.Decimal(12, 2)
+  diaCorte     Int // día del mes (1-28) en que corta la facturación
+  estado       SubscriptionStatus @default(ACTIVA)
+  ultimoPago   DateTime?          @db.Timestamptz(3)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payments SubscriptionPayment[]
+}
+
+model SubscriptionPayment {
+  id             String   @id @default(cuid())
+  tenantId       String
+  subscriptionId String
+  fecha          DateTime @default(now()) @db.Timestamptz(3)
+  valor          Decimal  @db.Decimal(12, 2)
+  medio          String
+  referencia     String?
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@index([tenantId])
+}
+
+// ============================================================
+// Personal (staff) — compatible con Better Auth (se completa en E0.5)
+// ============================================================
+
+model User {
+  id            String    @id @default(cuid())
+  tenantId      String? // null solo para SUPERADMIN (plataforma)
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          StaffRole
+  barberId      String?   @unique
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  tenant            Tenant?            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber            Barber?            @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  pushSubscriptions PushSubscription[]
+  reportSchedules   ReportSchedule[]
+  auditLogs         AuditLog[]
+
+  @@index([tenantId])
+}
+
+// ============================================================
+// Barberos, horarios y servicios
+// ============================================================
+
+model Barber {
+  id              String   @id @default(cuid())
+  tenantId        String
+  nombre          String
+  foto            String?
+  comisionPct     Decimal  @db.Decimal(5, 2)
+  activo          Boolean  @default(true)
+  turnosVariables Boolean  @default(false)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user         User?
+  schedules    BarberSchedule[]
+  exceptions   ScheduleException[]
+  services     BarberService[]
+  appointments Appointment[]
+  slotHolds    SlotHold[]
+
+  @@index([tenantId])
+}
+
+model BarberSchedule {
+  id         String @id @default(cuid())
+  tenantId   String
+  barberId   String
+  diaSemana  Int // 0=domingo ... 6=sábado
+  horaInicio Int // minutos desde medianoche (0-1439), hora local de la barbería
+  horaFin    Int
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([barberId, diaSemana])
+}
+
+model ScheduleException {
+  id         String                @id @default(cuid())
+  tenantId   String
+  barberId   String
+  fecha      DateTime              @db.Date
+  tipo       ScheduleExceptionType
+  horaInicio Int? // null si tipo = LIBRE (todo el día)
+  horaFin    Int?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([barberId, fecha])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  tenantId    String
+  nombre      String
+  duracionMin Int
+  precio      Decimal  @db.Decimal(12, 2)
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barberServices BarberService[]
+  appointments   Appointment[]
+
+  @@index([tenantId])
+}
+
+model BarberService {
+  id          String   @id @default(cuid())
+  tenantId    String
+  barberId    String
+  serviceId   String
+  comisionPct Decimal? @db.Decimal(5, 2) // override opcional sobre la comisión del barbero
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber  Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([barberId, serviceId])
+  @@index([tenantId])
+}
+
+// ============================================================
+// Clientes
+// ============================================================
+
+model Customer {
+  id              String    @id @default(cuid())
+  tenantId        String
+  nombre          String
+  apellido        String
+  celular         String // E.164, único por tenant
+  cumpleanosDia   Int?
+  cumpleanosMes   Int?
+  cumpleanosAno   Int? // año opcional
+  correo          String?
+  clienteDesde    DateTime? @db.Date
+  fidelizado      Boolean   @default(false)
+  aceptaDatos     Boolean   @default(false)
+  aceptaMarketing Boolean   @default(false)
+  inasistencias   Int       @default(0)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
+  loyaltyEvents LoyaltyEvent[]
+  consents      Consent[]
+
+  @@unique([tenantId, celular])
+  @@index([tenantId])
+}
+
+// ============================================================
+// Citas, apartados y cierre
+// ============================================================
+
+model Appointment {
+  id              String            @id @default(cuid())
+  tenantId        String
+  customerId      String
+  barberId        String
+  serviceId       String
+  inicio          DateTime          @db.Timestamptz(3)
+  fin             DateTime          @db.Timestamptz(3)
+  estado          AppointmentStatus @default(PENDIENTE)
+  origen          AppointmentOrigin
+  estiloElegidoId String?
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+
+  tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer      Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  barber        Barber          @relation(fields: [barberId], references: [id], onDelete: Restrict)
+  service       Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  estiloElegido StyleCatalog?   @relation("CitaEstiloElegido", fields: [estiloElegidoId], references: [id], onDelete: SetNull)
+  closure       ServiceClosure?
+  reminders     Reminder[]
+  rating        Rating?
+  styleAnalysis StyleAnalysis?
+  loyaltyEvents LoyaltyEvent[]
+
+  @@index([tenantId])
+  @@index([tenantId, inicio])
+  @@index([barberId, inicio])
+  @@index([customerId])
+}
+
+model SlotHold {
+  id       String   @id @default(cuid())
+  tenantId String
+  barberId String
+  inicio   DateTime @db.Timestamptz(3)
+  fin      DateTime @db.Timestamptz(3)
+  venceEn  DateTime @db.Timestamptz(3)
+  token    String   @unique
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([barberId, inicio])
+  @@index([venceEn])
+}
+
+model ServiceClosure {
+  id               String         @id @default(cuid())
+  tenantId         String
+  appointmentId    String         @unique
+  asistio          Boolean
+  valorCobrado     Decimal        @default(0) @db.Decimal(12, 2)
+  precioLista      Decimal        @db.Decimal(12, 2)
+  medioPago        PaymentMethod?
+  propina          Decimal        @default(0) @db.Decimal(12, 2)
+  comisionPct      Decimal        @db.Decimal(5, 2)
+  gananciaBarbero  Decimal        @db.Decimal(12, 2)
+  gananciaBarberia Decimal        @db.Decimal(12, 2)
+  motivoGratis     FreeReason?
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Reminder {
+  id             String         @id @default(cuid())
+  tenantId       String
+  appointmentId  String
+  tipo           ReminderType
+  programadoPara DateTime       @db.Timestamptz(3)
+  enviadoEn      DateTime?      @db.Timestamptz(3)
+  estado         ReminderStatus @default(PROGRAMADO)
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, tipo]) // idempotencia por cita + tipo (§8.5)
+  @@index([tenantId])
+  @@index([programadoPara])
+}
+
+model Rating {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String   @unique
+  barbero       Int // 1-5
+  servicio      Int
+  herramientas  Int
+  higiene       Int
+  comentario    String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model LoyaltyEvent {
+  id            String           @id @default(cuid())
+  tenantId      String
+  customerId    String
+  tipo          LoyaltyEventType
+  fecha         DateTime         @default(now()) @db.Timestamptz(3)
+  appointmentId String?
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer    Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([customerId])
+}
+
+// ============================================================
+// Conversaciones de WhatsApp
+// ============================================================
+
+model Conversation {
+  id                   String            @id @default(cuid())
+  tenantId             String
+  celular              String
+  estado               ConversationState @default(BOT)
+  pausadoHasta         DateTime?         @db.Timestamptz(3)
+  ultimoMensajeCliente DateTime?         @db.Timestamptz(3)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages MessageLog[]
+
+  @@unique([tenantId, celular])
+  @@index([tenantId])
+}
+
+model MessageLog {
+  id               String           @id @default(cuid())
+  tenantId         String
+  conversationId   String
+  direccion        MessageDirection
+  tipo             MessageType
+  plantilla        String?
+  waMessageId      String?          @unique
+  costoEstimadoUsd Decimal?         @db.Decimal(12, 6)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([conversationId])
+}
+
+// ============================================================
+// Premium: catálogo de estilos y análisis de rostro
+// ============================================================
+
+model StyleCatalog {
+  id           String   @id @default(cuid())
+  tenantId     String
+  nombre       String
+  imagen       String?
+  formasRostro String[] // formas de rostro para las que aplica
+  tiposCabello String[]
+  incluyeBarba Boolean  @default(false)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  citasElegido    Appointment[]   @relation("CitaEstiloElegido")
+  analisisElegido StyleAnalysis[] @relation("AnalisisEstiloElegido")
+
+  @@index([tenantId])
+}
+
+/// Resultado del análisis de rostro/barba. NO guarda la foto; solo el JSON (§4.6).
+model StyleAnalysis {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String   @unique
+  resultado     Json // clasificación devuelta por el modelo de visión
+  opciones      Json // las 3 opciones ofrecidas
+  elegidoId     String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  elegido     StyleCatalog? @relation("AnalisisEstiloElegido", fields: [elegidoId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+}
+
+// ============================================================
+// Notificaciones push (PWA del panel)
+// ============================================================
+
+model PushSubscription {
+  id          String   @id @default(cuid())
+  tenantId    String
+  userId      String
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  dispositivo String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+}
+
+// ============================================================
+// Costos, reportes y estadísticas
+// ============================================================
+
+model UsageCost {
+  id               String       @id @default(cuid())
+  tenantId         String
+  fecha            DateTime     @db.Date
+  servicio         UsageService
+  categoria        String
+  cantidad         Int          @default(0)
+  costoEstimadoUsd Decimal      @default(0) @db.Decimal(12, 6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, fecha])
+}
+
+model ReportSchedule {
+  id         String          @id @default(cuid())
+  tenantId   String
+  userId     String // admin que lo recibe
+  reporte    ReportType
+  frecuencia ReportFrequency
+  canal      ReportChannel
+  activo     Boolean         @default(true)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Agregados pre-calculados para el tablero de estadísticas (§6.7). Un barberId/serviceId/origen
+/// null representa el agregado "de todos". Se recalcula cada noche y al cerrar cada servicio.
+model DailyStat {
+  id                   String             @id @default(cuid())
+  tenantId             String
+  fecha                DateTime           @db.Date
+  barberId             String?
+  serviceId            String?
+  origen               AppointmentOrigin?
+  servicios            Int                @default(0)
+  inasistencias        Int                @default(0)
+  clientesNuevos       Int                @default(0)
+  clientesRecurrentes  Int                @default(0)
+  minutosReservados    Int                @default(0)
+  minutosDisponibles   Int                @default(0)
+  ingresos             Decimal            @default(0) @db.Decimal(14, 2)
+  comisiones           Decimal            @default(0) @db.Decimal(14, 2)
+  calificacionPromedio Decimal?           @db.Decimal(3, 2)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, fecha])
+}
+
+// ============================================================
+// Consentimientos (Ley 1581) y auditoría
+// ============================================================
+
+model Consent {
+  id              String      @id @default(cuid())
+  tenantId        String
+  customerId      String
+  tipo            ConsentType
+  aceptadoEn      DateTime    @default(now()) @db.Timestamptz(3)
+  versionPolitica String
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  userId    String?
+  accion    String
+  entidad   String
+  entidadId String?
+  detalle   Json?
+  fecha     DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([fecha])
+}
