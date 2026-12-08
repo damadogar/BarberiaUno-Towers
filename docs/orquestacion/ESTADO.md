@@ -28,7 +28,7 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 > todo se ejecuta en **un solo carril** (Claude Code), de forma orquestada con el equipo
 > enterprise. El `BRIEF-GEMINI.md` queda listo para cuando se retome el paralelo.
 
-- 2026-12-07 — Etapa 0 en un solo carril (Claude Code). Hecho: E0.1 scaffold, E0.3 esquema, E0.2 infra+worker con migración, E0.4 acceso multi-tenant (app-layer + RLS + `withTenant`), E0.5 Better Auth + roles. Sigue: E0.6 (feature flags + planes/suscripciones).
+- 2026-12-08 — Etapa 0 en un solo carril (Claude Code). Hecho: E0.1 scaffold, E0.3 esquema, E0.2 infra+worker con migración, E0.4 acceso multi-tenant (app-layer + RLS + `withTenant`), E0.5 Better Auth + roles, E0.6 feature flags + planes/suscripciones. Sigue: E0.7 (seed barbería demo).
 
 ## Bitácora
 
@@ -39,4 +39,5 @@ Se publicará aquí tras el **SYNC 0** (scaffold en `main`): tipos de sesión/ro
 - 2026-12-07 · motor+eneida · E0.4 capa de acceso multi-tenant (`packages/db/src/tenant.ts`): `createTenantClient` inyecta/filtra `tenantId` en toda operación (incl. findUnique/update/delete por `extendedWhereUnique`), `resolveTenantByHost` por dominio/subdominio. 10 tests unitarios + aislamiento verificado contra la BD.
 - 2026-12-07 · andulfo+destroyer · RLS de Postgres (migración `tenant_rls`): rol `barberia_app` sin login ni bypass; `createTenantClient` fija `SET LOCAL ROLE` + `app.current_tenant_id` por transacción; política `tenant_isolation` (USING+WITH CHECK) en las 27 tablas. Verificado: vista, consulta cruda, WITH CHECK y deny-por-defecto; el dueño omite RLS.
 - 2026-12-07 · motor · `withTenant(base, tenantId, fn)`: transacción atómica de un tenant (fija rol+GUC una sola vez, scoping aplicado). Cierra el hueco del `$transaction` interactivo. Verificado: commit/rollback atómico + aislamiento por RLS en consulta cruda. Sin cabos sueltos en la capa multi-tenant.
+- 2026-12-08 · motor+andulfo+tompo · E0.6 feature flags + planes: catálogo de 12 módulos y matriz plan→features (§2) en `packages/core/src/features` (resolver puro: plan + estado de suscripción + overrides de `tenant_features`; SUSPENDIDA desactiva todo); helper `getEnabledFeatures`/`isFeatureEnabledForTenant` en `packages/db`. 9 tests puros + verificación contra la BD.
 - 2026-12-07 · motor+destroyer · E0.5 Better Auth (`packages/auth`, `better-auth` 1.7.30): login email+contraseña con adapter de Prisma sobre el cliente base; modelos `Session`/`Account`/`Verification` (migración `better_auth`, no-scoped); `tenantId`/`role`/`barberId` propagados en la sesión; guardas `hasRole`/`assertRole`. Alineados los valores de `StaffRole` de `core` a MAYÚSCULAS (enum de la BD). Verificado contra la BD (alta, hash, sesión, login, rechazo) + 5 tests de guardas.

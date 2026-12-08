@@ -338,6 +338,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@barberia/core':
+        specifier: workspace:*
+        version: link:../core
       '@prisma/adapter-pg':
         specifier: 'catalog:'
         version: 7.10.1

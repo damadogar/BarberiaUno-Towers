@@ -4,3 +4,4 @@
  * cumpleaños, ranking y estadísticas. web y worker solo las consumen.
  */
 export * from "./auth/roles";
+export * from "./features";
