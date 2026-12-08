@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:up": "node scripts/dev-up.mjs",
+    "dev:down": "docker compose -f infra/docker-compose.dev.yml down",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
