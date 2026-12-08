@@ -12,7 +12,7 @@ Construir una plataforma **multi-barbería (SaaS)** que cualquier barbería pued
 3. Gestionar el negocio desde un **panel**: agenda, barberos, clientes, fidelización, reportes, comisiones y ranking.
 4. Ofrecer servicios **Premium con IA**, empezando por la recomendación de corte y barba según el rostro.
 
-Una sola instalación atiende a muchas barberías. Cada barbería es un *tenant* con sus datos aislados, su número de WhatsApp, su dominio y su configuración. La primera barbería será un cliente piloto de 5 barberos (4 fijos y 1 de turnos variables).
+Una sola instalación atiende a muchas barberías. Cada barbería es un _tenant_ con sus datos aislados, su número de WhatsApp, su dominio y su configuración. La primera barbería será un cliente piloto de 5 barberos (4 fijos y 1 de turnos variables).
 
 ### Indicadores de éxito del piloto
 
@@ -23,20 +23,20 @@ Una sola instalación atiende a muchas barberías. Cada barbería es un *tenant*
 
 ## 2. Planes (feature flags por barbería)
 
-| Módulo | Básico | Pro | Premium |
-| --- | --- | --- | --- |
-| Agente de WhatsApp (menú + IA + asesor) | Sí | Sí | Sí |
-| Web pública con reservas y SEO local | Sí | Sí | Sí |
-| Confirmaciones y recordatorios | Sí | Sí | Sí |
-| Agenda principal con filtros | Sí | Sí | Sí |
-| Cierre de servicio (cobro y asistencia) | Sí | Sí | Sí |
-| Calificación interna + enlace a reseña de Google | No | Sí | Sí |
-| Clientes, fidelización y cumpleaños | No | Sí | Sí |
-| Reportes, comisiones y ranking de barberos | No | Sí | Sí |
-| Estadísticas con gráficas y tablas | No | Sí | Sí |
-| Reportes programados (envío automático) | No | Adicional | Sí |
-| Asesor de estilo con IA (rostro y barba) | No | No | Sí |
-| Ideas Premium de la sección 13 | No | No | Sí |
+| Módulo                                           | Básico | Pro       | Premium |
+| ------------------------------------------------ | ------ | --------- | ------- |
+| Agente de WhatsApp (menú + IA + asesor)          | Sí     | Sí        | Sí      |
+| Web pública con reservas y SEO local             | Sí     | Sí        | Sí      |
+| Confirmaciones y recordatorios                   | Sí     | Sí        | Sí      |
+| Agenda principal con filtros                     | Sí     | Sí        | Sí      |
+| Cierre de servicio (cobro y asistencia)          | Sí     | Sí        | Sí      |
+| Calificación interna + enlace a reseña de Google | No     | Sí        | Sí      |
+| Clientes, fidelización y cumpleaños              | No     | Sí        | Sí      |
+| Reportes, comisiones y ranking de barberos       | No     | Sí        | Sí      |
+| Estadísticas con gráficas y tablas               | No     | Sí        | Sí      |
+| Reportes programados (envío automático)          | No     | Adicional | Sí      |
+| Asesor de estilo con IA (rostro y barba)         | No     | No        | Sí      |
+| Ideas Premium de la sección 13                   | No     | No        | Sí      |
 
 Cada módulo se activa con un flag en la tabla `tenant_features`. Ningún código debe asumir que un módulo está activo.
 
@@ -44,13 +44,13 @@ Cada módulo se activa con un flag en la tabla `tenant_features`. Ningún códig
 
 ## 3. Roles
 
-| Rol | Quién | Qué puede hacer |
-| --- | --- | --- |
-| Superadmin | DAG (dueño de la plataforma) | Crear barberías, activar planes, registrar pagos de la membresía, ver salud del sistema. No ve datos de clientes salvo soporte autorizado |
-| Admin | Dueño de la barbería | Todo dentro de su barbería: configuración, barberos, precios, reportes con dinero, marcas de cliente fidelizado |
-| Asesor / recepción | Persona que atiende chats | Agenda, clientes, chats transferidos, cierre de servicio. No ve reportes de dinero |
-| Barbero | Cada barbero | Su agenda, cerrar sus servicios, sus propias ganancias y calificaciones |
-| Cliente | Cliente final | Agenda por WhatsApp o web. No tiene usuario ni contraseña: se identifica por su celular |
+| Rol                | Quién                        | Qué puede hacer                                                                                                                           |
+| ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Superadmin         | DAG (dueño de la plataforma) | Crear barberías, activar planes, registrar pagos de la membresía, ver salud del sistema. No ve datos de clientes salvo soporte autorizado |
+| Admin              | Dueño de la barbería         | Todo dentro de su barbería: configuración, barberos, precios, reportes con dinero, marcas de cliente fidelizado                           |
+| Asesor / recepción | Persona que atiende chats    | Agenda, clientes, chats transferidos, cierre de servicio. No ve reportes de dinero                                                        |
+| Barbero            | Cada barbero                 | Su agenda, cerrar sus servicios, sus propias ganancias y calificaciones                                                                   |
+| Cliente            | Cliente final                | Agenda por WhatsApp o web. No tiene usuario ni contraseña: se identifica por su celular                                                   |
 
 ## 4. Flujo de agendamiento
 
@@ -116,19 +116,19 @@ flowchart TD
 
 1. El cliente escribe al WhatsApp de la barbería, con cualquier mensaje o audio.
 2. Si es la primera vez, recibe un aviso corto de tratamiento de datos con enlace a la política. Luego el saludo y el **menú principal** con botones:
-    - Agendar cita
-    - Ver servicios y precios
-    - Mis citas (ver, reprogramar, cancelar)
-    - Hablar con un asesor
+   - Agendar cita
+   - Ver servicios y precios
+   - Mis citas (ver, reprogramar, cancelar)
+   - Hablar con un asesor
 3. **Hablar con un asesor** está siempre disponible, en el menú y si el cliente lo escribe. Si el asesor está en horario, el sistema lo notifica, pausa el bot en ese chat y el asesor responde. Si no está en horario, el bot dice cuándo vuelve y ofrece agendar sola. El bot se reactiva cuando el asesor cierra el chat o tras 12 horas sin mensajes.
 4. Si el cliente escribe texto libre o manda un audio, el agente de IA lo interpreta y lo lleva al paso correcto. Por ejemplo, "corte mañana a las 5 con Carlos" lleva directo al enlace con servicio y barbero precargados.
 5. **Agendar cita** abre un **formulario nativo dentro del chat (WhatsApp Flows)**. El cliente no sale de WhatsApp. El Flow consulta la disponibilidad en tiempo real a la API de la app (endpoint de intercambio de datos de Flows) y tiene estas pantallas:
-    1. Servicio, con precio y duración.
-    2. Barbero, o **Me da igual**, que asigna al barbero con más espacio ese día.
-    3. Fecha (selector de calendario, hasta la anticipación máxima que configura la barbería).
-    4. Hora libre. Al elegirla queda **apartada 10 minutos** (`slot_holds`).
-    5. Solo si es cliente nuevo: el formulario corto (sección 4.4).
-    6. Resumen y **Confirmar cita**.
+   1. Servicio, con precio y duración.
+   2. Barbero, o **Me da igual**, que asigna al barbero con más espacio ese día.
+   3. Fecha (selector de calendario, hasta la anticipación máxima que configura la barbería).
+   4. Hora libre. Al elegirla queda **apartada 10 minutos** (`slot_holds`).
+   5. Solo si es cliente nuevo: el formulario corto (sección 4.4).
+   6. Resumen y **Confirmar cita**.
 6. En el mismo mensaje hay un botón secundario **Ver agenda completa en la web**, para quien prefiera ver fotos de los barberos o navegar semanas. Abre un **enlace personal** firmado y válido 30 minutos, con el celular ya cargado.
 
 ### 4.2 En la web (opcional desde WhatsApp, principal desde Google)
@@ -153,15 +153,15 @@ El Flow y la web usan **la misma API de reservas**, así que nunca hay dos lógi
 
 ### 4.4 Formulario de cliente nuevo
 
-| Campo | Obligatorio | Uso |
-| --- | --- | --- |
-| Nombre | Sí | Trato personal y agenda del barbero |
-| Apellido | Sí | Distinguir clientes con el mismo nombre |
-| Celular | Sí, precargado | Identificador único del cliente dentro de la barbería |
-| Fecha de nacimiento (día y mes; año opcional) | Sí | Beneficio de cumpleaños |
-| Correo | No | Confirmación de respaldo y promociones por correo |
-| Autorizo el tratamiento de mis datos | Sí (casilla) | Ley 1581 de 2012 |
-| Acepto recibir promociones por WhatsApp | No (casilla) | Meta exige permiso para mensajes de marketing, incluido el de cumpleaños |
+| Campo                                         | Obligatorio    | Uso                                                                      |
+| --------------------------------------------- | -------------- | ------------------------------------------------------------------------ |
+| Nombre                                        | Sí             | Trato personal y agenda del barbero                                      |
+| Apellido                                      | Sí             | Distinguir clientes con el mismo nombre                                  |
+| Celular                                       | Sí, precargado | Identificador único del cliente dentro de la barbería                    |
+| Fecha de nacimiento (día y mes; año opcional) | Sí             | Beneficio de cumpleaños                                                  |
+| Correo                                        | No             | Confirmación de respaldo y promociones por correo                        |
+| Autorizo el tratamiento de mis datos          | Sí (casilla)   | Ley 1581 de 2012                                                         |
+| Acepto recibir promociones por WhatsApp       | No (casilla)   | Meta exige permiso para mensajes de marketing, incluido el de cumpleaños |
 
 No se piden documento ni dirección: no se usan y agregan fricción. Si la barbería emite factura electrónica a nombre del cliente, el documento se pide en el cierre del servicio, solo a quien la pida.
 
@@ -185,7 +185,7 @@ No se piden documento ni dirección: no se usan y agregan fricción. Si la barbe
 ### 4.7 Calificación y reseñas
 
 - La calificación interna pide de 1 a 5: barbero, servicio, herramientas e higiene, más un comentario opcional. Alimenta el ranking y alerta al dueño si hay una nota de 2 o menos.
-- Luego se envía **a todos** el enlace directo para escribir reseña en Google. Google prohíbe pedir reseña solo a los clientes contentos (*review gating*), así que el enlace no depende de la nota.
+- Luego se envía **a todos** el enlace directo para escribir reseña en Google. Google prohíbe pedir reseña solo a los clientes contentos (_review gating_), así que el enlace no depende de la nota.
 - No existe una API para publicar reseñas en Google a nombre del cliente. La conexión con Google es el enlace y, opcionalmente, leer las reseñas de la ficha para mostrarlas en la web.
 
 ## 5. Página web pública y SEO local
@@ -194,16 +194,16 @@ Cada barbería tiene su sitio en su propio dominio, generado desde **una sola pl
 
 ### 5.1 Páginas
 
-| Página | Contenido | Búsqueda objetivo |
-| --- | --- | --- |
-| Inicio | Propuesta, fotos reales, botones **Reservar** y **Escribir por WhatsApp**, calificación promedio, horarios y ubicación | barbería en [barrio/ciudad] |
-| Servicios | Cada servicio con precio, duración y botón Reservar | corte de cabello hombre [ciudad], arreglo de barba [ciudad] |
-| Barberos | Foto, especialidades, calificación interna y botón **Reservar con él** | (marca y confianza) |
-| Galería | Trabajos recientes, subidos desde el panel, con enlace a Instagram | fade, degradado, diseños [ciudad] |
-| Reservar | Flujo de reserva de la sección 4.2 | reservar cita barbería [ciudad] |
-| Asesor de estilo (Premium) | Explicación y botón para hacer el análisis de rostro y barba desde la web, al reservar | corte según forma de la cara |
-| Ubicación y contacto | Dirección, mapa (enlace o mapa incrustado sin API), horario, WhatsApp | barbería cerca de mí |
-| Política de datos | Política de tratamiento de datos versionada (sección 10) | |
+| Página                     | Contenido                                                                                                              | Búsqueda objetivo                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Inicio                     | Propuesta, fotos reales, botones **Reservar** y **Escribir por WhatsApp**, calificación promedio, horarios y ubicación | barbería en [barrio/ciudad]                                 |
+| Servicios                  | Cada servicio con precio, duración y botón Reservar                                                                    | corte de cabello hombre [ciudad], arreglo de barba [ciudad] |
+| Barberos                   | Foto, especialidades, calificación interna y botón **Reservar con él**                                                 | (marca y confianza)                                         |
+| Galería                    | Trabajos recientes, subidos desde el panel, con enlace a Instagram                                                     | fade, degradado, diseños [ciudad]                           |
+| Reservar                   | Flujo de reserva de la sección 4.2                                                                                     | reservar cita barbería [ciudad]                             |
+| Asesor de estilo (Premium) | Explicación y botón para hacer el análisis de rostro y barba desde la web, al reservar                                 | corte según forma de la cara                                |
+| Ubicación y contacto       | Dirección, mapa (enlace o mapa incrustado sin API), horario, WhatsApp                                                  | barbería cerca de mí                                        |
+| Política de datos          | Política de tratamiento de datos versionada (sección 10)                                                               |                                                             |
 
 ### 5.2 SEO local
 
@@ -254,13 +254,13 @@ Cada barbería usa su dominio (por ejemplo `nombrebarberia.com` o `.co`), a nomb
 
 ### 6.5 Reportes
 
-| Reporte | Contenido | Quién lo ve |
-| --- | --- | --- |
-| Ingresos | Total cobrado por rango de fechas, por medio de pago, por servicio | Admin |
+| Reporte    | Contenido                                                                                   | Quién lo ve                         |
+| ---------- | ------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Ingresos   | Total cobrado por rango de fechas, por medio de pago, por servicio                          | Admin                               |
 | Comisiones | Por barbero: servicios, valor cobrado, % de comisión, ganancia del barbero y de la barbería | Admin; cada barbero ve solo la suya |
-| Producción | Servicios por barbero y en total por rango de fechas | Admin, asesor |
-| Clientes | Nuevos, recurrentes, inasistencias, origen de la reserva | Admin, asesor |
-| Calidad | Calificación promedio por barbero y categoría, reseñas pedidas | Admin |
+| Producción | Servicios por barbero y en total por rango de fechas                                        | Admin, asesor                       |
+| Clientes   | Nuevos, recurrentes, inasistencias, origen de la reserva                                    | Admin, asesor                       |
+| Calidad    | Calificación promedio por barbero y categoría, reseñas pedidas                              | Admin                               |
 
 - Exportar a PDF y Excel.
 - Los servicios gratis (cumpleaños o fidelización) se registran con valor 0 y precio de lista aparte, para medir cuánto cuesta el beneficio.
@@ -269,11 +269,11 @@ Cada barbería usa su dominio (por ejemplo `nombrebarberia.com` o `.co`), a nomb
 
 Se envían solo a los usuarios con rol **admin** de la barbería, por correo o WhatsApp. Cada admin elige cuáles recibe y con qué frecuencia. No llevan valores de dinero.
 
-| Reporte | Frecuencias | Contenido |
-| --- | --- | --- |
-| Servicios totales | Diaria (opcional), semanal, mensual | Servicios atendidos en el periodo, comparados con el periodo anterior |
-| Servicios por barbero | Diaria (opcional), semanal, mensual | Servicios de cada barbero en el periodo, comparados con el periodo anterior |
-| Crecimiento mensual | Mensual, el día 1 | Variación frente al mes anterior y al mismo mes del año anterior: servicios, clientes nuevos, clientes recurrentes, inasistencias, ocupación y calificación. Incluye 2 o 3 gráficas como imagen y un párrafo de lectura generado por IA ("este mes crecieron 12 % los servicios, impulsados por clientes nuevos de Google") |
+| Reporte               | Frecuencias                         | Contenido                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servicios totales     | Diaria (opcional), semanal, mensual | Servicios atendidos en el periodo, comparados con el periodo anterior                                                                                                                                                                                                                                                       |
+| Servicios por barbero | Diaria (opcional), semanal, mensual | Servicios de cada barbero en el periodo, comparados con el periodo anterior                                                                                                                                                                                                                                                 |
+| Crecimiento mensual   | Mensual, el día 1                   | Variación frente al mes anterior y al mismo mes del año anterior: servicios, clientes nuevos, clientes recurrentes, inasistencias, ocupación y calificación. Incluye 2 o 3 gráficas como imagen y un párrafo de lectura generado por IA ("este mes crecieron 12 % los servicios, impulsados por clientes nuevos de Google") |
 
 Envío: una tarea cron del worker genera el reporte a la hora programada (PDF con gráficas, o texto + imagen para WhatsApp) y lo entrega. Los envíos por WhatsApp son plantillas de utilidad que Meta cobra por mensaje; por eso el módulo es adicional.
 
@@ -293,17 +293,17 @@ Tablero interactivo en el panel. Filtros comunes: rango de fechas (hoy, semana, 
 
 **Gráficas:**
 
-| Gráfica | Tipo | Pregunta que responde |
-| --- | --- | --- |
-| Servicios en el tiempo | Línea por día, semana o mes, con la línea del periodo de comparación | ¿Estamos creciendo? |
-| Ingresos en el tiempo (solo admin) | Línea | ¿Cuánto entra y cómo cambia? |
-| Servicios por barbero | Barras horizontales ordenadas | ¿Quién atiende más? |
-| Mezcla de servicios | Barras | ¿Qué se vende más? |
-| Horas pico | Mapa de calor día de la semana × hora | ¿Cuándo hace falta más personal o promociones? |
-| Ocupación por barbero | Barras con línea de meta | ¿Quién tiene agenda libre? |
-| Clientes nuevos vs recurrentes | Barras apiladas por mes | ¿Retenemos clientes? |
-| Origen de las reservas | Barras (WhatsApp, web, asesor, sin cita) | ¿De dónde llegan las citas? |
-| Calificación por categoría | Barras por barbero y categoría | ¿Dónde mejorar el servicio? |
+| Gráfica                            | Tipo                                                                 | Pregunta que responde                          |
+| ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| Servicios en el tiempo             | Línea por día, semana o mes, con la línea del periodo de comparación | ¿Estamos creciendo?                            |
+| Ingresos en el tiempo (solo admin) | Línea                                                                | ¿Cuánto entra y cómo cambia?                   |
+| Servicios por barbero              | Barras horizontales ordenadas                                        | ¿Quién atiende más?                            |
+| Mezcla de servicios                | Barras                                                               | ¿Qué se vende más?                             |
+| Horas pico                         | Mapa de calor día de la semana × hora                                | ¿Cuándo hace falta más personal o promociones? |
+| Ocupación por barbero              | Barras con línea de meta                                             | ¿Quién tiene agenda libre?                     |
+| Clientes nuevos vs recurrentes     | Barras apiladas por mes                                              | ¿Retenemos clientes?                           |
+| Origen de las reservas             | Barras (WhatsApp, web, asesor, sin cita)                             | ¿De dónde llegan las citas?                    |
+| Calificación por categoría         | Barras por barbero y categoría                                       | ¿Dónde mejorar el servicio?                    |
 
 **Tablas:** detalle por barbero (servicios, ocupación, inasistencias, calificación y, solo admin, ingresos y comisión), detalle por servicio y top de clientes por visitas. Todas ordenables y exportables a Excel.
 
@@ -319,12 +319,12 @@ Nombre, logo, colores, dirección, horario, servicios (precio, duración, barber
 
 ### 7.1 Recordatorios
 
-| Tiempo entre la reserva y la cita | Recordatorios |
-| --- | --- |
-| Más de 24 h | 24 h antes y 2 h antes |
-| Entre 3 y 24 h | 2 h antes |
-| Entre 1 y 3 h | 20 min antes |
-| Menos de 1 h | Solo la confirmación |
+| Tiempo entre la reserva y la cita | Recordatorios          |
+| --------------------------------- | ---------------------- |
+| Más de 24 h                       | 24 h antes y 2 h antes |
+| Entre 3 y 24 h                    | 2 h antes              |
+| Entre 1 y 3 h                     | 20 min antes           |
+| Menos de 1 h                      | Solo la confirmación   |
 
 Si el cliente no responde Confirmo al de 24 h, el asesor recibe un aviso para llamarlo o liberar la hora.
 
@@ -338,11 +338,11 @@ Hora libre = horario del barbero − excepciones − bloqueos − citas activas 
 
 **Comisión en cortes gratis** (cumpleaños o fidelización). Cada barbería elige una regla en su configuración:
 
-| Regla | Qué gana el barbero | Quién asume el costo |
-| --- | --- | --- |
-| Comisión sobre precio de lista | `precio_lista × porcentaje` | La barbería |
-| Sin comisión | 0 | El barbero |
-| Monto fijo | Un valor fijo por corte gratis, definido por la barbería | Compartido |
+| Regla                          | Qué gana el barbero                                      | Quién asume el costo |
+| ------------------------------ | -------------------------------------------------------- | -------------------- |
+| Comisión sobre precio de lista | `precio_lista × porcentaje`                              | La barbería          |
+| Sin comisión                   | 0                                                        | El barbero           |
+| Monto fijo                     | Un valor fijo por corte gratis, definido por la barbería | Compartido           |
 
 La regla vigente se copia al cierre del servicio, igual que el porcentaje.
 
@@ -401,17 +401,17 @@ flowchart LR
 
 ### 8.1 Cómo se reemplaza cada tarea que antes iba en n8n
 
-| Tarea | Cómo se hace sin n8n |
-| --- | --- |
-| Recibir mensajes de WhatsApp | Ruta `POST /api/webhooks/whatsapp` en Next.js. Verifica la firma de Meta, guarda el mensaje, lo encola y responde 200 al instante |
-| Responder al cliente (menú y agente IA) | Trabajo `whatsapp.inbound` en el worker. El agente usa el SDK oficial de Anthropic con herramientas que llaman directo a `packages/core`, sin HTTP intermedio |
-| Formulario de reserva dentro del chat | Endpoint de datos de WhatsApp Flows en Next.js (`/api/whatsapp/flows`), cifrado como exige Meta, que usa el mismo motor de disponibilidad que la web |
-| Recordatorios | Al confirmar una cita se crean trabajos con hora de ejecución (`startAfter` de pg-boss). Si la cita se cancela o mueve, se cancelan y se crean de nuevo |
-| Calificación después del servicio | Trabajo programado 2 h después del cierre |
-| Cumpleaños, te extrañamos, ranking mensual | Tareas cron de pg-boss (por ejemplo cada día a las 8 a. m. hora Bogotá) |
-| Reportes programados | Tarea cron que genera el PDF o la imagen y la envía por correo o WhatsApp |
-| Estadísticas | Tarea nocturna que recalcula `daily_stats`, más actualización al cerrar cada servicio |
-| Limpieza | Tarea cada minuto que libera apartados de hora vencidos |
+| Tarea                                      | Cómo se hace sin n8n                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Recibir mensajes de WhatsApp               | Ruta `POST /api/webhooks/whatsapp` en Next.js. Verifica la firma de Meta, guarda el mensaje, lo encola y responde 200 al instante                             |
+| Responder al cliente (menú y agente IA)    | Trabajo `whatsapp.inbound` en el worker. El agente usa el SDK oficial de Anthropic con herramientas que llaman directo a `packages/core`, sin HTTP intermedio |
+| Formulario de reserva dentro del chat      | Endpoint de datos de WhatsApp Flows en Next.js (`/api/whatsapp/flows`), cifrado como exige Meta, que usa el mismo motor de disponibilidad que la web          |
+| Recordatorios                              | Al confirmar una cita se crean trabajos con hora de ejecución (`startAfter` de pg-boss). Si la cita se cancela o mueve, se cancelan y se crean de nuevo       |
+| Calificación después del servicio          | Trabajo programado 2 h después del cierre                                                                                                                     |
+| Cumpleaños, te extrañamos, ranking mensual | Tareas cron de pg-boss (por ejemplo cada día a las 8 a. m. hora Bogotá)                                                                                       |
+| Reportes programados                       | Tarea cron que genera el PDF o la imagen y la envía por correo o WhatsApp                                                                                     |
+| Estadísticas                               | Tarea nocturna que recalcula `daily_stats`, más actualización al cerrar cada servicio                                                                         |
+| Limpieza                                   | Tarea cada minuto que libera apartados de hora vencidos                                                                                                       |
 
 **pg-boss** es una librería de colas y tareas programadas que guarda todo en el mismo PostgreSQL. Da reintentos, trabajos con fecha futura, cron y que un trabajo no corra dos veces, sin instalar Redis ni otro servicio. Alternativas descartadas: BullMQ (necesita Redis), Inngest o Trigger.dev (servicios externos o pesados de autoalojar), cron del sistema (sin reintentos ni historial).
 
@@ -419,69 +419,69 @@ flowchart LR
 
 Estimado por barbería al mes, con 1.000 citas, 600 por WhatsApp, 1 USD = COP 4.000.
 
-| Servicio | Para qué | Precio | Estimado/mes |
-| --- | --- | --- | --- |
-| WhatsApp Cloud API | Conversación, Flows, plantillas | Mensajes libres y plantillas de utilidad **gratis** dentro de las 24 h del último mensaje del cliente. Fuera de esa ventana, Colombia: utilidad USD 0,00092, autenticación USD 0,00092, marketing USD 0,01438 por mensaje | USD 2 a 5 |
-| Claude Haiku 5.5 | Agente de chat | USD 0,10 entrada / 0,50 salida por millón de tokens | USD 1 a 3 |
-| Claude Sonnet 5.5 | Análisis de rostro y barba (Premium), lectura del informe mensual | USD 2 entrada / 10 salida por millón de tokens; un análisis cuesta del orden de USD 0,01 | USD 0,5 a 3 |
-| VPS Hostinger KVM 2 | Todo lo demás | Fijo, compartido entre barberías. Verificar precio vigente al comprar | Compartido |
-| **Total variable por barbería** | | | **USD 4 a 11** (COP 16.000 a 44.000) |
+| Servicio                        | Para qué                                                          | Precio                                                                                                                                                                                                                    | Estimado/mes                         |
+| ------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| WhatsApp Cloud API              | Conversación, Flows, plantillas                                   | Mensajes libres y plantillas de utilidad **gratis** dentro de las 24 h del último mensaje del cliente. Fuera de esa ventana, Colombia: utilidad USD 0,00092, autenticación USD 0,00092, marketing USD 0,01438 por mensaje | USD 2 a 5                            |
+| Claude Haiku 5.5                | Agente de chat                                                    | USD 0,10 entrada / 0,50 salida por millón de tokens                                                                                                                                                                       | USD 1 a 3                            |
+| Claude Sonnet 5.5               | Análisis de rostro y barba (Premium), lectura del informe mensual | USD 2 entrada / 10 salida por millón de tokens; un análisis cuesta del orden de USD 0,01                                                                                                                                  | USD 0,5 a 3                          |
+| VPS Hostinger KVM 2             | Todo lo demás                                                     | Fijo, compartido entre barberías. Verificar precio vigente al comprar                                                                                                                                                     | Compartido                           |
+| **Total variable por barbería** |                                                                   |                                                                                                                                                                                                                           | **USD 4 a 11** (COP 16.000 a 44.000) |
 
 Opus 5.5 (USD 4 / 20 por millón) no hace falta para este agente: cuesta unas 40 veces más que Haiku para conversaciones simples con herramientas.
 
 ### 8.3 Cómo se evitan otras APIs externas
 
-| Necesidad | Opción con API externa | Lo que usamos | Costo |
-| --- | --- | --- | --- |
-| Avisar al barbero de su próxima cita | Plantilla de WhatsApp (se cobra) | **Notificaciones push** del panel instalable (PWA) con `web-push` y llaves VAPID propias. WhatsApp queda como opción por barbería | Gratis |
-| Transcribir audios | API de transcripción | **whisper.cpp** en un contenedor del VPS con un modelo pequeño. Primera versión: el bot pide que escriban; el audio se activa en la Etapa 3 si el VPS aguanta | Gratis |
-| Gráficas en reportes y WhatsApp | Servicio de renderizado o Chromium | **ECharts** en modo servidor genera SVG, y **resvg** lo convierte a PNG | Gratis |
-| PDF de reportes | Servicio de PDF o Chromium | **@react-pdf/renderer** | Gratis |
-| Excel | Servicio externo | **exceljs** | Gratis |
-| Correo | Proveedor de correo transaccional | **Nodemailer** con el SMTP del correo del dominio | Incluido en el correo del dominio |
-| Mapa | Google Maps API | Enlace a Google Maps, sin API | Gratis |
-| Reseñas | API de Google Business Profile | Enlace directo para escribir reseña | Gratis |
-| Monitoreo | Servicio de monitoreo | **Uptime Kuma** en el VPS | Gratis |
-| Copias de seguridad | Almacenamiento externo | Backups del VPS de Hostinger + `pg_dump` diario. Copia fuera del servidor opcional (Backblaze B2 cuesta centavos) | Gratis o centavos |
-| Prueba virtual de cortes | API de generación de imágenes | Fuera de la primera versión. Se evalúa en la Etapa 6 con su costo por uso | Se decide luego |
+| Necesidad                            | Opción con API externa             | Lo que usamos                                                                                                                                                 | Costo                             |
+| ------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Avisar al barbero de su próxima cita | Plantilla de WhatsApp (se cobra)   | **Notificaciones push** del panel instalable (PWA) con `web-push` y llaves VAPID propias. WhatsApp queda como opción por barbería                             | Gratis                            |
+| Transcribir audios                   | API de transcripción               | **whisper.cpp** en un contenedor del VPS con un modelo pequeño. Primera versión: el bot pide que escriban; el audio se activa en la Etapa 3 si el VPS aguanta | Gratis                            |
+| Gráficas en reportes y WhatsApp      | Servicio de renderizado o Chromium | **ECharts** en modo servidor genera SVG, y **resvg** lo convierte a PNG                                                                                       | Gratis                            |
+| PDF de reportes                      | Servicio de PDF o Chromium         | **@react-pdf/renderer**                                                                                                                                       | Gratis                            |
+| Excel                                | Servicio externo                   | **exceljs**                                                                                                                                                   | Gratis                            |
+| Correo                               | Proveedor de correo transaccional  | **Nodemailer** con el SMTP del correo del dominio                                                                                                             | Incluido en el correo del dominio |
+| Mapa                                 | Google Maps API                    | Enlace a Google Maps, sin API                                                                                                                                 | Gratis                            |
+| Reseñas                              | API de Google Business Profile     | Enlace directo para escribir reseña                                                                                                                           | Gratis                            |
+| Monitoreo                            | Servicio de monitoreo              | **Uptime Kuma** en el VPS                                                                                                                                     | Gratis                            |
+| Copias de seguridad                  | Almacenamiento externo             | Backups del VPS de Hostinger + `pg_dump` diario. Copia fuera del servidor opcional (Backblaze B2 cuesta centavos)                                             | Gratis o centavos                 |
+| Prueba virtual de cortes             | API de generación de imágenes      | Fuera de la primera versión. Se evalúa en la Etapa 6 con su costo por uso                                                                                     | Se decide luego                   |
 
 ### 8.4 Librerías y versiones
 
 Versiones estables verificadas en npm y Docker Hub el 2026-12-05. Claude Code debe fijar la versión menor y revisar el changelog antes de subir de versión mayor.
 
-| Área | Librería | Versión | Nota |
-| --- | --- | --- | --- |
-| Entorno | Node.js | 26 LTS | |
-| Paquetes | pnpm | 12.x | Workspaces |
-| Monorepo | Turborepo | 2.11.x | Caché de build, lint y test |
-| Lenguaje | TypeScript | **6.0.x** | No 7.x todavía: typescript-eslint 8.74 solo soporta hasta 6.0 |
-| Web | Next.js | 16.5.x | App Router, `output: "standalone"` para Docker |
-| UI | React | 19.3.x | |
-| Estilos | Tailwind CSS | 4.3.x | |
-| Componentes | shadcn/ui (CLI `shadcn` 4.24) | | Los componentes se copian al repo |
-| Formularios | react-hook-form 7.92 + Zod 4.6 | | El mismo esquema Zod valida web, API y herramientas del agente |
-| Tablas | @tanstack/react-table | 9.3.x | |
-| Gráficas | echarts 6.1 + echarts-for-react 3.1 | | La misma librería en el navegador y en el servidor |
-| SVG a PNG | @resvg/resvg-js | 2.6.x | Sin Chromium |
-| PDF | @react-pdf/renderer | 4.9.x | |
-| Excel | exceljs | 4.4.x | |
-| Base de datos | PostgreSQL | 18 | 19.0 es muy reciente; esperar |
-| ORM | Prisma + @prisma/adapter-pg | **7.10.x** | No 8.x: aún en versión candidata |
-| Autenticación | Better Auth | 1.7.x | Compatible con Next 16 y Prisma 7 |
-| Colas y cron | pg-boss | 12.x | Sobre el mismo PostgreSQL |
-| IA | @anthropic-ai/sdk | 1.17.x | SDK oficial; herramientas con Zod |
-| Correo | nodemailer | 10.x | |
-| Notificaciones push | web-push 4.0 + Serwist 9.6 (@serwist/next) | | PWA del panel |
-| Fechas | date-fns 4.4 + @date-fns/tz 1.5 | | Zona `America/Bogota` |
-| Teléfonos | libphonenumber-js | 1.13.x | Normaliza celulares a formato E.164 |
-| Variables de entorno | @t3-oss/env-nextjs | 0.13.x | Falla al arrancar si falta una variable |
-| Logs | pino | 10.x | |
-| Tests unitarios | Vitest | 5.1.x | |
-| Tests de punta a punta | Playwright | 1.65.x | |
-| Lint | ESLint 10 + typescript-eslint 8.74 | | |
-| Proxy | Caddy | 2.11 | *On-demand TLS* para el dominio de cada barbería |
-| Transcripción (opcional) | whisper.cpp | Última estable | Contenedor aparte |
-| Monitoreo | Uptime Kuma | 2.x | |
+| Área                     | Librería                                   | Versión        | Nota                                                           |
+| ------------------------ | ------------------------------------------ | -------------- | -------------------------------------------------------------- |
+| Entorno                  | Node.js                                    | 26 LTS         |                                                                |
+| Paquetes                 | pnpm                                       | 12.x           | Workspaces                                                     |
+| Monorepo                 | Turborepo                                  | 2.11.x         | Caché de build, lint y test                                    |
+| Lenguaje                 | TypeScript                                 | **6.0.x**      | No 7.x todavía: typescript-eslint 8.74 solo soporta hasta 6.0  |
+| Web                      | Next.js                                    | 16.5.x         | App Router, `output: "standalone"` para Docker                 |
+| UI                       | React                                      | 19.3.x         |                                                                |
+| Estilos                  | Tailwind CSS                               | 4.3.x          |                                                                |
+| Componentes              | shadcn/ui (CLI `shadcn` 4.24)              |                | Los componentes se copian al repo                              |
+| Formularios              | react-hook-form 7.92 + Zod 4.6             |                | El mismo esquema Zod valida web, API y herramientas del agente |
+| Tablas                   | @tanstack/react-table                      | 9.3.x          |                                                                |
+| Gráficas                 | echarts 6.1 + echarts-for-react 3.1        |                | La misma librería en el navegador y en el servidor             |
+| SVG a PNG                | @resvg/resvg-js                            | 2.6.x          | Sin Chromium                                                   |
+| PDF                      | @react-pdf/renderer                        | 4.9.x          |                                                                |
+| Excel                    | exceljs                                    | 4.4.x          |                                                                |
+| Base de datos            | PostgreSQL                                 | 18             | 19.0 es muy reciente; esperar                                  |
+| ORM                      | Prisma + @prisma/adapter-pg                | **7.10.x**     | No 8.x: aún en versión candidata                               |
+| Autenticación            | Better Auth                                | 1.7.x          | Compatible con Next 16 y Prisma 7                              |
+| Colas y cron             | pg-boss                                    | 12.x           | Sobre el mismo PostgreSQL                                      |
+| IA                       | @anthropic-ai/sdk                          | 1.17.x         | SDK oficial; herramientas con Zod                              |
+| Correo                   | nodemailer                                 | 10.x           |                                                                |
+| Notificaciones push      | web-push 4.0 + Serwist 9.6 (@serwist/next) |                | PWA del panel                                                  |
+| Fechas                   | date-fns 4.4 + @date-fns/tz 1.5            |                | Zona `America/Bogota`                                          |
+| Teléfonos                | libphonenumber-js                          | 1.13.x         | Normaliza celulares a formato E.164                            |
+| Variables de entorno     | @t3-oss/env-nextjs                         | 0.13.x         | Falla al arrancar si falta una variable                        |
+| Logs                     | pino                                       | 10.x           |                                                                |
+| Tests unitarios          | Vitest                                     | 5.1.x          |                                                                |
+| Tests de punta a punta   | Playwright                                 | 1.65.x         |                                                                |
+| Lint                     | ESLint 10 + typescript-eslint 8.74         |                |                                                                |
+| Proxy                    | Caddy                                      | 2.11           | _On-demand TLS_ para el dominio de cada barbería               |
+| Transcripción (opcional) | whisper.cpp                                | Última estable | Contenedor aparte                                              |
+| Monitoreo                | Uptime Kuma                                | 2.x            |                                                                |
 
 Para WhatsApp Cloud API no se usa SDK: son llamadas HTTP a la Graph API con `fetch`, detrás de la interfaz `MessagingProvider`.
 
@@ -531,35 +531,35 @@ barberia/
 
 ## 9. Modelo de datos (resumen)
 
-| Tabla | Campos clave |
-| --- | --- |
-| tenants | id, nombre, slug, dominio, plan, zona horaria, configuración (JSON), whatsapp_phone_id, google_review_url |
-| tenant_features | tenant_id, feature, activo |
-| users | id, tenant_id, nombre, correo, rol, barber_id opcional |
-| barbers | id, tenant_id, nombre, foto, comisión %, activo |
-| barber_schedules | barber_id, día de semana, hora inicio, hora fin |
-| schedule_exceptions | barber_id, fecha, tipo (libre, horario especial), horas |
-| services | id, tenant_id, nombre, duración, precio, activo |
-| barber_services | barber_id, service_id, comisión % opcional |
-| customers | id, tenant_id, nombre, apellido, celular (único por tenant), cumpleaños, correo, cliente_desde, fidelizado, acepta_datos, acepta_marketing, inasistencias |
-| appointments | id, tenant_id, customer_id, barber_id, service_id, inicio, fin, estado, origen, estilo_elegido_id |
-| slot_holds | barber_id, inicio, fin, vence_en, token |
-| service_closures | appointment_id, asistió, valor_cobrado, precio_lista, medio_pago, propina, comisión_%, ganancia_barbero, ganancia_barbería, motivo_gratis |
-| reminders | appointment_id, tipo, programado_para, enviado_en, estado |
-| ratings | appointment_id, barbero, servicio, herramientas, higiene, comentario |
-| loyalty_events | customer_id, tipo (visita, corte gratis ganado, usado, cumpleaños), fecha |
-| conversations | tenant_id, celular, estado (bot, asesor), pausado_hasta, último_mensaje_cliente |
-| messages_log | conversation_id, dirección, tipo, plantilla, wa_message_id, costo estimado |
-| style_catalog | tenant_id, nombre, imagen, formas de rostro, tipos de cabello, incluye barba |
-| style_analyses | appointment_id, resultado JSON, opciones, elegido (sin foto) |
-| push_subscriptions | user_id, endpoint, llaves, dispositivo |
-| usage_costs | tenant_id, fecha, servicio (whatsapp, claude), categoría, cantidad, costo estimado USD |
-| report_schedules | tenant_id, user_id (admin), reporte, frecuencia, canal |
-| daily_stats | tenant_id, fecha, barber_id, service_id, origen, servicios, inasistencias, clientes nuevos, clientes recurrentes, minutos reservados, minutos disponibles, ingresos, comisiones, calificación promedio |
-| subscriptions | tenant_id, plan, valor mensual, fecha de corte, estado, último pago |
-| subscription_payments | subscription_id, fecha, valor, medio, referencia |
-| consents | customer_id, tipo, aceptado_en, versión de política |
-| audit_log | tenant_id, user_id, acción, entidad, fecha |
+| Tabla                 | Campos clave                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| tenants               | id, nombre, slug, dominio, plan, zona horaria, configuración (JSON), whatsapp_phone_id, google_review_url                                                                                              |
+| tenant_features       | tenant_id, feature, activo                                                                                                                                                                             |
+| users                 | id, tenant_id, nombre, correo, rol, barber_id opcional                                                                                                                                                 |
+| barbers               | id, tenant_id, nombre, foto, comisión %, activo                                                                                                                                                        |
+| barber_schedules      | barber_id, día de semana, hora inicio, hora fin                                                                                                                                                        |
+| schedule_exceptions   | barber_id, fecha, tipo (libre, horario especial), horas                                                                                                                                                |
+| services              | id, tenant_id, nombre, duración, precio, activo                                                                                                                                                        |
+| barber_services       | barber_id, service_id, comisión % opcional                                                                                                                                                             |
+| customers             | id, tenant_id, nombre, apellido, celular (único por tenant), cumpleaños, correo, cliente_desde, fidelizado, acepta_datos, acepta_marketing, inasistencias                                              |
+| appointments          | id, tenant_id, customer_id, barber_id, service_id, inicio, fin, estado, origen, estilo_elegido_id                                                                                                      |
+| slot_holds            | barber_id, inicio, fin, vence_en, token                                                                                                                                                                |
+| service_closures      | appointment_id, asistió, valor_cobrado, precio_lista, medio_pago, propina, comisión_%, ganancia_barbero, ganancia_barbería, motivo_gratis                                                              |
+| reminders             | appointment_id, tipo, programado_para, enviado_en, estado                                                                                                                                              |
+| ratings               | appointment_id, barbero, servicio, herramientas, higiene, comentario                                                                                                                                   |
+| loyalty_events        | customer_id, tipo (visita, corte gratis ganado, usado, cumpleaños), fecha                                                                                                                              |
+| conversations         | tenant_id, celular, estado (bot, asesor), pausado_hasta, último_mensaje_cliente                                                                                                                        |
+| messages_log          | conversation_id, dirección, tipo, plantilla, wa_message_id, costo estimado                                                                                                                             |
+| style_catalog         | tenant_id, nombre, imagen, formas de rostro, tipos de cabello, incluye barba                                                                                                                           |
+| style_analyses        | appointment_id, resultado JSON, opciones, elegido (sin foto)                                                                                                                                           |
+| push_subscriptions    | user_id, endpoint, llaves, dispositivo                                                                                                                                                                 |
+| usage_costs           | tenant_id, fecha, servicio (whatsapp, claude), categoría, cantidad, costo estimado USD                                                                                                                 |
+| report_schedules      | tenant_id, user_id (admin), reporte, frecuencia, canal                                                                                                                                                 |
+| daily_stats           | tenant_id, fecha, barber_id, service_id, origen, servicios, inasistencias, clientes nuevos, clientes recurrentes, minutos reservados, minutos disponibles, ingresos, comisiones, calificación promedio |
+| subscriptions         | tenant_id, plan, valor mensual, fecha de corte, estado, último pago                                                                                                                                    |
+| subscription_payments | subscription_id, fecha, valor, medio, referencia                                                                                                                                                       |
+| consents              | customer_id, tipo, aceptado_en, versión de política                                                                                                                                                    |
+| audit_log             | tenant_id, user_id, acción, entidad, fecha                                                                                                                                                             |
 
 ## 10. Seguridad y datos personales
 
@@ -584,16 +584,16 @@ barberia/
 
 Cada etapa termina con algo que se puede probar.
 
-| Etapa | Qué se construye | Listo cuando |
-| --- | --- | --- |
-| 0. Fundaciones | Monorepo con `web`, `worker` y paquetes, Docker de desarrollo, pg-boss funcionando con un trabajo de prueba, esquema Prisma, autenticación con roles, multi-tenant, suscripciones y planes, seed con barbería demo de 5 barberos, CLAUDE.md | Se entra al panel con cada rol y una barbería no ve datos de otra (test) |
-| 1. Motor de agenda y web | Disponibilidad, apartado de hora, sitio público con plantilla por barbería y SEO local (sección 5), reserva web con verificación por código, formulario, agenda principal con filtros, cierre de servicio, horarios y bloqueos | Se reserva desde la web y la cita aparece en la agenda del barbero correcto; tests de disponibilidad en verde |
-| 2. Despliegue | VPS, Caddy, Compose de producción, CI/CD, backups, monitoreo, dominio de la barbería demo | La demo está en línea con HTTPS y un push a main la despliega |
-| 3. WhatsApp | App de Meta, número, webhook en Next.js, cola de mensajes en el worker, menú, Flow de reserva con endpoint de datos cifrado, enlace firmado a la web, agente IA con herramientas, asesor con pausa, confirmaciones, recordatorios, aviso al barbero por push, plantillas | Una cita completa se agenda sin salir de WhatsApp y llegan los recordatorios |
-| 4. Postservicio y fidelización | Calificación, enlace de reseña, clientes, cliente desde y marca de fidelizado, importación CSV, corte gratis por visitas, cumpleaños, te extrañamos | Un cliente de prueba gana su corte gratis y recibe el mensaje de cumpleaños |
-| 5. Reportes y estadísticas | Ingresos, comisiones (con las 3 reglas de cortes gratis), producción, clientes, calidad, ranking mensual, tablero de estadísticas con `daily_stats`, exportar PDF y Excel, reportes programados para admins | Los números cuadran contra un set de datos de prueba calculado a mano y el tablero carga en menos de 2 segundos con un año de datos |
-| 6. Premium IA | Catálogo de estilos, análisis de rostro y barba, 3 opciones, estilo en la cita, prueba virtual opcional | Con 10 selfies de prueba, las recomendaciones son coherentes con el catálogo |
-| 7. Piloto | Barbería real, datos reales, revisión diaria de conversaciones 2 semanas | Indicadores de la sección 1 medidos |
+| Etapa                          | Qué se construye                                                                                                                                                                                                                                                         | Listo cuando                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Fundaciones                 | Monorepo con `web`, `worker` y paquetes, Docker de desarrollo, pg-boss funcionando con un trabajo de prueba, esquema Prisma, autenticación con roles, multi-tenant, suscripciones y planes, seed con barbería demo de 5 barberos, CLAUDE.md                              | Se entra al panel con cada rol y una barbería no ve datos de otra (test)                                                            |
+| 1. Motor de agenda y web       | Disponibilidad, apartado de hora, sitio público con plantilla por barbería y SEO local (sección 5), reserva web con verificación por código, formulario, agenda principal con filtros, cierre de servicio, horarios y bloqueos                                           | Se reserva desde la web y la cita aparece en la agenda del barbero correcto; tests de disponibilidad en verde                       |
+| 2. Despliegue                  | VPS, Caddy, Compose de producción, CI/CD, backups, monitoreo, dominio de la barbería demo                                                                                                                                                                                | La demo está en línea con HTTPS y un push a main la despliega                                                                       |
+| 3. WhatsApp                    | App de Meta, número, webhook en Next.js, cola de mensajes en el worker, menú, Flow de reserva con endpoint de datos cifrado, enlace firmado a la web, agente IA con herramientas, asesor con pausa, confirmaciones, recordatorios, aviso al barbero por push, plantillas | Una cita completa se agenda sin salir de WhatsApp y llegan los recordatorios                                                        |
+| 4. Postservicio y fidelización | Calificación, enlace de reseña, clientes, cliente desde y marca de fidelizado, importación CSV, corte gratis por visitas, cumpleaños, te extrañamos                                                                                                                      | Un cliente de prueba gana su corte gratis y recibe el mensaje de cumpleaños                                                         |
+| 5. Reportes y estadísticas     | Ingresos, comisiones (con las 3 reglas de cortes gratis), producción, clientes, calidad, ranking mensual, tablero de estadísticas con `daily_stats`, exportar PDF y Excel, reportes programados para admins                                                              | Los números cuadran contra un set de datos de prueba calculado a mano y el tablero carga en menos de 2 segundos con un año de datos |
+| 6. Premium IA                  | Catálogo de estilos, análisis de rostro y barba, 3 opciones, estilo en la cita, prueba virtual opcional                                                                                                                                                                  | Con 10 selfies de prueba, las recomendaciones son coherentes con el catálogo                                                        |
+| 7. Piloto                      | Barbería real, datos reales, revisión diaria de conversaciones 2 semanas                                                                                                                                                                                                 | Indicadores de la sección 1 medidos                                                                                                 |
 
 ## 13. Ideas Premium con IA
 

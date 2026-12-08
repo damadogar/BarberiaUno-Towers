@@ -23,7 +23,9 @@ async function main(): Promise<void> {
   await boss.createQueue(JOB_NAMES.TEST_ECHO);
   await boss.work<TestEchoPayload>(JOB_NAMES.TEST_ECHO, async (jobs) => {
     for (const job of jobs) {
-      console.log(`[worker] echo recibido: "${job.data.message}" (encolado ${job.data.enqueuedAt})`);
+      console.log(
+        `[worker] echo recibido: "${job.data.message}" (encolado ${job.data.enqueuedAt})`,
+      );
     }
   });
 

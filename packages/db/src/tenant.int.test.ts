@@ -19,8 +19,12 @@ let tenantB: string;
 
 beforeAll(async () => {
   base = createPrismaClient();
-  const a = await base.tenant.create({ data: { nombre: "Aislamiento A", slug: `iso-a-${suffix}` } });
-  const b = await base.tenant.create({ data: { nombre: "Aislamiento B", slug: `iso-b-${suffix}` } });
+  const a = await base.tenant.create({
+    data: { nombre: "Aislamiento A", slug: `iso-a-${suffix}` },
+  });
+  const b = await base.tenant.create({
+    data: { nombre: "Aislamiento B", slug: `iso-b-${suffix}` },
+  });
   tenantA = a.id;
   tenantB = b.id;
 
@@ -28,7 +32,12 @@ beforeAll(async () => {
   await withTenant(base, tenantA, async (tx) => {
     await tx.barber.create({ data: { tenantId: tenantA, nombre: "Barbero A", comisionPct: "50" } });
     await tx.customer.create({
-      data: { tenantId: tenantA, nombre: "Cliente", apellido: "A", celular: `+57300${suffix.slice(-7)}` },
+      data: {
+        tenantId: tenantA,
+        nombre: "Cliente",
+        apellido: "A",
+        celular: `+57300${suffix.slice(-7)}`,
+      },
     });
   });
   await withTenant(base, tenantB, async (tx) => {

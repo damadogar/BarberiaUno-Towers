@@ -14,11 +14,11 @@ cacheados y una sola fuente de verdad de versiones.
 
 ## Alternativas consideradas
 
-| Opción | Pros | Contras |
-|---|---|---|
-| **pnpm workspaces + Turborepo** (elegida) | Workspaces nativos, catálogo de versiones, caché de build/test/lint, ligero, es lo que fija §8.4 | Curva de configuración inicial |
-| Nx | Muy potente (generadores, graph) | Pesado y opinado para este tamaño; no lo pide la spec |
-| npm/yarn workspaces sin orquestador | Simple | Sin caché de tareas ni grafo; peor DX a medida que crece |
+| Opción                                    | Pros                                                                                             | Contras                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| **pnpm workspaces + Turborepo** (elegida) | Workspaces nativos, catálogo de versiones, caché de build/test/lint, ligero, es lo que fija §8.4 | Curva de configuración inicial                           |
+| Nx                                        | Muy potente (generadores, graph)                                                                 | Pesado y opinado para este tamaño; no lo pide la spec    |
+| npm/yarn workspaces sin orquestador       | Simple                                                                                           | Sin caché de tareas ni grafo; peor DX a medida que crece |
 
 ## Decisión
 

@@ -44,11 +44,11 @@ git push -u origin etapa-0/infra-ui-docs   # luego abres PR a main
 
 ## Tareas asignadas — Etapa 0
 
-| ID | Tarea | Hecho cuando |
-|---|---|---|
+| ID             | Tarea                                                                                                                                                              | Hecho cuando                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | **E0.2-infra** | `infra/docker-compose.dev.yml` con **PostgreSQL 18** para desarrollo local (una sola base; pg-boss usará la misma). Variables por `.env` (no secretos en el repo). | `docker compose -f infra/docker-compose.dev.yml up` levanta Postgres y el carril A puede conectarse |
-| **E0.8-ui** | Shell del panel en `apps/web`: layout, navegación por rol, tema Tailwind + shadcn/ui, pantalla de login (visual), contra `useSession()` **mockeado**. | El panel renderiza con los 4 estados y navegación por rol, sin depender del auth real |
-| **E0.10-docs** | Borrador de `README.md` (cómo levantar en local) y de `CLAUDE.md` raíz (resumen, comandos, convenciones, regla de leer `PROYECTO.md`). | Ambos borradores listos para que orquesta los complete en el cierre |
+| **E0.8-ui**    | Shell del panel en `apps/web`: layout, navegación por rol, tema Tailwind + shadcn/ui, pantalla de login (visual), contra `useSession()` **mockeado**.              | El panel renderiza con los 4 estados y navegación por rol, sin depender del auth real               |
+| **E0.10-docs** | Borrador de `README.md` (cómo levantar en local) y de `CLAUDE.md` raíz (resumen, comandos, convenciones, regla de leer `PROYECTO.md`).                             | Ambos borradores listos para que orquesta los complete en el cierre                                 |
 
 ## Cómo reportar avance
 

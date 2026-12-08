@@ -39,12 +39,48 @@ const BARBEROS: BarberoSeed[] = [
 ];
 
 const NOMBRES = [
-  "Juan", "Pedro", "Luis", "Mateo", "Santiago", "Felipe", "David", "Andrés", "Camilo", "Esteban",
-  "Nicolás", "Sebastián", "Tomás", "Daniel", "Samuel", "Alejandro", "Gabriel", "Martín", "Óscar", "Iván",
+  "Juan",
+  "Pedro",
+  "Luis",
+  "Mateo",
+  "Santiago",
+  "Felipe",
+  "David",
+  "Andrés",
+  "Camilo",
+  "Esteban",
+  "Nicolás",
+  "Sebastián",
+  "Tomás",
+  "Daniel",
+  "Samuel",
+  "Alejandro",
+  "Gabriel",
+  "Martín",
+  "Óscar",
+  "Iván",
 ];
 const APELLIDOS = [
-  "Gómez", "Rodríguez", "Martínez", "López", "García", "Pérez", "Sánchez", "Ramírez", "Torres", "Flores",
-  "Vargas", "Castro", "Rojas", "Moreno", "Jiménez", "Ortiz", "Ruiz", "Álvarez", "Romero", "Suárez",
+  "Gómez",
+  "Rodríguez",
+  "Martínez",
+  "López",
+  "García",
+  "Pérez",
+  "Sánchez",
+  "Ramírez",
+  "Torres",
+  "Flores",
+  "Vargas",
+  "Castro",
+  "Rojas",
+  "Moreno",
+  "Jiménez",
+  "Ortiz",
+  "Ruiz",
+  "Álvarez",
+  "Romero",
+  "Suárez",
 ];
 
 async function main(): Promise<void> {
@@ -80,7 +116,13 @@ async function main(): Promise<void> {
     await prisma.service.upsert({
       where: { id: s.id },
       update: { nombre: s.nombre, duracionMin: s.duracionMin, precio: s.precio },
-      create: { id: s.id, tenantId: tenant.id, nombre: s.nombre, duracionMin: s.duracionMin, precio: s.precio },
+      create: {
+        id: s.id,
+        tenantId: tenant.id,
+        nombre: s.nombre,
+        duracionMin: s.duracionMin,
+        precio: s.precio,
+      },
     });
   }
 
@@ -114,7 +156,14 @@ async function main(): Promise<void> {
         await prisma.barberSchedule.upsert({
           where: { id },
           update: { horaInicio: H_INICIO, horaFin: H_FIN },
-          create: { id, tenantId: tenant.id, barberId: b.id, diaSemana: dia, horaInicio: H_INICIO, horaFin: H_FIN },
+          create: {
+            id,
+            tenantId: tenant.id,
+            barberId: b.id,
+            diaSemana: dia,
+            horaInicio: H_INICIO,
+            horaFin: H_FIN,
+          },
         });
       }
     }

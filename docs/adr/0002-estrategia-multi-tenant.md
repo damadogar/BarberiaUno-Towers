@@ -7,7 +7,7 @@
 
 ## Contexto
 
-Una sola instalación atiende a muchas barberías (§1). Cada barbería es un *tenant* con datos
+Una sola instalación atiende a muchas barberías (§1). Cada barbería es un _tenant_ con datos
 **aislados**. Se maneja PII bajo la **Ley 1581 de 2012**. §8.5 manda: "multi-tenant por columna;
 todas las tablas de negocio tienen `tenant_id`; el acceso a datos pasa por una capa que exige el
 tenant; tests que prueben que una barbería no ve datos de otra". El tenant se resuelve por
@@ -18,11 +18,11 @@ de clientes de otra barbería.
 
 ## Alternativas consideradas
 
-| Opción | Pros | Contras |
-|---|---|---|
-| **A. Columna `tenant_id` + capa de acceso en la app** (Prisma Client Extension que inyecta y exige el tenant) | Lo que manda §8.5; ergonómico; testeable | Si hay un bug en la capa, no hay segunda barrera |
-| **B. Solo RLS de Postgres** | Garantía en la base | No cumple el literal de §8.5 (capa de app); más difícil de depurar solo |
-| **C. Columna + capa de app + RLS como defensa en profundidad** (elegida) | Cumple §8.5 **y** añade una red de seguridad en la base | Hay que fijar `app.current_tenant_id` por transacción con `@prisma/adapter-pg`; cuidado con el pooling |
+| Opción                                                                                                        | Pros                                                    | Contras                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **A. Columna `tenant_id` + capa de acceso en la app** (Prisma Client Extension que inyecta y exige el tenant) | Lo que manda §8.5; ergonómico; testeable                | Si hay un bug en la capa, no hay segunda barrera                                                       |
+| **B. Solo RLS de Postgres**                                                                                   | Garantía en la base                                     | No cumple el literal de §8.5 (capa de app); más difícil de depurar solo                                |
+| **C. Columna + capa de app + RLS como defensa en profundidad** (elegida)                                      | Cumple §8.5 **y** añade una red de seguridad en la base | Hay que fijar `app.current_tenant_id` por transacción con `@prisma/adapter-pg`; cuidado con el pooling |
 
 ## Decisión
 

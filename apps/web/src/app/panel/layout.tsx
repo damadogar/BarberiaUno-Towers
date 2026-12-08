@@ -58,7 +58,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       <div className="flex flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-3">
           <div className="text-sm text-neutral-600">
-            {session.name} · <span className="text-neutral-400">{ROLE_LABEL[session.role] ?? session.role}</span>
+            {session.name} ·{" "}
+            <span className="text-neutral-400">{ROLE_LABEL[session.role] ?? session.role}</span>
           </div>
           <SignOutButton />
         </header>

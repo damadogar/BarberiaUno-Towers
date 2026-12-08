@@ -25,7 +25,12 @@ export const NAV_ITEMS: NavItem[] = [
     feature: FEATURES.REPORTS_COMMISSIONS_RANKING,
     roles: ADMINS,
   },
-  { label: "Estadísticas", href: "/panel/estadisticas", feature: FEATURES.STATISTICS, roles: ADMINS },
+  {
+    label: "Estadísticas",
+    href: "/panel/estadisticas",
+    feature: FEATURES.STATISTICS,
+    roles: ADMINS,
+  },
   { label: "Asesor de estilo", href: "/panel/estilo", feature: FEATURES.STYLE_ADVISOR, roles: ALL },
 ];
 

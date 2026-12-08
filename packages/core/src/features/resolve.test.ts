@@ -43,17 +43,29 @@ describe("resolveFeatures", () => {
   });
 
   it("un override por tenant activa un módulo adicional (p. ej. reportes programados en Pro)", () => {
-    const ctx = { plan: "PRO", status: "ACTIVA", overrides: { [FEATURES.SCHEDULED_REPORTS]: true } } as const;
+    const ctx = {
+      plan: "PRO",
+      status: "ACTIVA",
+      overrides: { [FEATURES.SCHEDULED_REPORTS]: true },
+    } as const;
     expect(isFeatureEnabled(FEATURES.SCHEDULED_REPORTS, ctx)).toBe(true);
   });
 
   it("un override puede desactivar un módulo que el plan trae por defecto", () => {
-    const ctx = { plan: "PRO", status: "ACTIVA", overrides: { [FEATURES.LOYALTY]: false } } as const;
+    const ctx = {
+      plan: "PRO",
+      status: "ACTIVA",
+      overrides: { [FEATURES.LOYALTY]: false },
+    } as const;
     expect(isFeatureEnabled(FEATURES.LOYALTY, ctx)).toBe(false);
   });
 
   it("ignora overrides de claves que no son módulos conocidos", () => {
-    const set = resolveFeatures({ plan: "BASICO", status: "ACTIVA", overrides: { inventado: true } });
+    const set = resolveFeatures({
+      plan: "BASICO",
+      status: "ACTIVA",
+      overrides: { inventado: true },
+    });
     expect(set.has("inventado" as never)).toBe(false);
     expect(set.size).toBe(5);
   });

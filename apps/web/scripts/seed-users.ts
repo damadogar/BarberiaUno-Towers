@@ -22,10 +22,34 @@ interface StaffSeed {
 }
 
 const STAFF: StaffSeed[] = [
-  { email: "superadmin@demo.local", name: "Super Admin", role: "SUPERADMIN", tenantId: null, barberId: null },
-  { email: "admin@demo.local", name: "Admin Demo", role: "ADMIN", tenantId: TENANT_ID, barberId: null },
-  { email: "asesor@demo.local", name: "Asesor Demo", role: "ASESOR", tenantId: TENANT_ID, barberId: null },
-  { email: "barbero@demo.local", name: "Carlos Mena", role: "BARBERO", tenantId: TENANT_ID, barberId: "barb_demo_1" },
+  {
+    email: "superadmin@demo.local",
+    name: "Super Admin",
+    role: "SUPERADMIN",
+    tenantId: null,
+    barberId: null,
+  },
+  {
+    email: "admin@demo.local",
+    name: "Admin Demo",
+    role: "ADMIN",
+    tenantId: TENANT_ID,
+    barberId: null,
+  },
+  {
+    email: "asesor@demo.local",
+    name: "Asesor Demo",
+    role: "ASESOR",
+    tenantId: TENANT_ID,
+    barberId: null,
+  },
+  {
+    email: "barbero@demo.local",
+    name: "Carlos Mena",
+    role: "BARBERO",
+    tenantId: TENANT_ID,
+    barberId: "barb_demo_1",
+  },
 ];
 
 async function main(): Promise<void> {
@@ -53,10 +77,14 @@ async function main(): Promise<void> {
     }
 
     // Verificación: iniciar sesión con el admin y confirmar que el rol y el tenant viajan en la sesión.
-    const check = await auth.api.signInEmail({ body: { email: "admin@demo.local", password: PASSWORD } });
+    const check = await auth.api.signInEmail({
+      body: { email: "admin@demo.local", password: PASSWORD },
+    });
     const user = check.user as { role?: unknown; tenantId?: unknown };
     if (user.role !== "ADMIN" || user.tenantId !== TENANT_ID) {
-      throw new Error(`La sesión del admin no trae role/tenantId esperados: ${JSON.stringify(user)}`);
+      throw new Error(
+        `La sesión del admin no trae role/tenantId esperados: ${JSON.stringify(user)}`,
+      );
     }
     console.log("\n✔ Usuarios del personal sembrados. Contraseña de todos:", PASSWORD);
   } finally {

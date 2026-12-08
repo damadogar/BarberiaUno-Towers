@@ -1,0 +1,14 @@
+# Dependencias y artefactos de build
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Generados
+packages/db/generated/
+pnpm-lock.yaml
+
+# Artefacto autónomo (visor de diagramas)
+docs/diagramas/diagramas.html

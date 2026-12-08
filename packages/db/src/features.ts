@@ -14,7 +14,10 @@ import type { PrismaClient } from "../generated/client/index.js";
  * El plan y el estado se toman de la suscripción si existe; si no, se usa `Tenant.plan` y se asume
  * ACTIVA (tenant aún sin membresía registrada por el superadmin).
  */
-export async function getEnabledFeatures(base: PrismaClient, tenantId: string): Promise<Set<Feature>> {
+export async function getEnabledFeatures(
+  base: PrismaClient,
+  tenantId: string,
+): Promise<Set<Feature>> {
   const tenant = await base.tenant.findUnique({
     where: { id: tenantId },
     select: {

@@ -49,7 +49,11 @@ describe("scopeOperationArgs", () => {
   });
 
   it("filtra update y delete por tenantId", () => {
-    const upd = scopeOperationArgs("update", { where: { id: "x1" }, data: { activo: false } }, TENANT) as {
+    const upd = scopeOperationArgs(
+      "update",
+      { where: { id: "x1" }, data: { activo: false } },
+      TENANT,
+    ) as {
       where: Record<string, unknown>;
     };
     expect(upd.where).toEqual({ id: "x1", tenantId: TENANT });
