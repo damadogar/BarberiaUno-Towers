@@ -6,10 +6,10 @@ import { PrismaClient } from "../generated/client/index.js";
 export * from "../generated/client/index.js";
 
 // Capa de acceso multi-tenant (ADR-0002).
-export * from "./tenant.js";
+export * from "./tenant";
 
 // Resolución de feature flags por tenant (§2).
-export * from "./features.js";
+export * from "./features";
 
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */

@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/.turbo/**",
       "**/node_modules/**",
       "**/generated/**",
+      "**/next-env.d.ts",
     ],
   },
   js.configs.recommended,

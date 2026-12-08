@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isTenantScopedModel, scopeOperationArgs } from "./tenant.js";
+import { isTenantScopedModel, scopeOperationArgs } from "./tenant";
 
 const TENANT = "tenant_abc";
 

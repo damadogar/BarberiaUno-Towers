@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import dotenv from "dotenv";
 
-import { createPrismaClient } from "../src/index.js";
+import { createPrismaClient } from "../src/index";
 
 // El seed de Prisma 7 corre como un comando aparte: carga el .env de la raíz nosotros mismos.
 const here = path.dirname(fileURLToPath(import.meta.url));

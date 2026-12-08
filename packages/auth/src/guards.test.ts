@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assertRole, hasRole } from "./guards.js";
+import { assertRole, hasRole } from "./guards";
 
 describe("hasRole", () => {
   it("acepta cuando el rol está entre los permitidos", () => {

@@ -2,7 +2,7 @@ import type { PrismaClient } from "@barberia/db";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
-export * from "./guards.js";
+export * from "./guards";
 
 export interface CreateAuthOptions {
   /** Secreto de firma; por defecto `process.env.BETTER_AUTH_SECRET`. */
