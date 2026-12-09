@@ -24,6 +24,9 @@ export * from "./barbers";
 export * from "./verification";
 export * from "./customers";
 
+// Panel de clientes: listado con búsqueda, ficha con historial y agregados, edición y alta (§6.4).
+export * from "./customers-panel";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;
