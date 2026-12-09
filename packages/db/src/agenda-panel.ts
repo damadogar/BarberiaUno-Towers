@@ -3,6 +3,7 @@
 // Reusa el motor de disponibilidad de ./agenda (no duplica la lógica de solapes).
 import { createAppointment } from "./agenda";
 import { findOrCreateCustomer, type NewCustomerInput } from "./customers";
+import { parseLoyaltyConfig, syncLoyaltyAtClosure } from "./loyalty";
 import {
   type AppointmentOrigin,
   type AppointmentStatus,
@@ -420,6 +421,24 @@ export function closeService(
         data: { inasistencias: { increment: 1 } },
       });
     }
+
+    // Fidelización (§6.4): otorga el corte gratis ganado por visitas y registra el uso del
+    // beneficio cuando el cierre fue gratis por fidelización.
+    const tenant = await tx.tenant.findUnique({
+      where: { id: tenantId },
+      select: { configuracion: true },
+    });
+    await syncLoyaltyAtClosure(
+      tx,
+      tenantId,
+      {
+        customerId: appt.customerId,
+        appointmentId: appt.id,
+        asistio: input.asistio,
+        usaFidelizacion: input.asistio && input.motivoGratis === "FIDELIZACION",
+      },
+      parseLoyaltyConfig(tenant?.configuracion),
+    );
 
     return { id: closure.id, comisionPct, gananciaBarbero, gananciaBarberia };
   });

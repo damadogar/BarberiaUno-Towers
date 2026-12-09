@@ -27,6 +27,9 @@ export * from "./customers";
 // Panel de clientes: listado con búsqueda, ficha con historial y agregados, edición y alta (§6.4).
 export * from "./customers-panel";
 
+// Fidelización: config por barbería (corte gratis / cumpleaños), estado del cliente y cumpleaños (§6.4).
+export * from "./loyalty";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;

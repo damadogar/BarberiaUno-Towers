@@ -1,4 +1,4 @@
-import { CustomerError, getCustomerDetail } from "@barberia/db";
+import { CustomerError, getCustomerDetail, getCustomerLoyalty } from "@barberia/db";
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
@@ -43,5 +43,7 @@ export default async function ClienteFichaPage({
     throw e;
   }
 
-  return <ClienteFicha detail={detail} tz={tz} canEdit={canEdit} />;
+  const loyalty = await getCustomerLoyalty(prisma, session.tenantId, customerId);
+
+  return <ClienteFicha detail={detail} loyalty={loyalty} tz={tz} canEdit={canEdit} />;
 }

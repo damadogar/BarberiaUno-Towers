@@ -1,6 +1,6 @@
 "use client";
 
-import type { CustomerDetail } from "@barberia/db";
+import type { CustomerDetail, CustomerLoyalty } from "@barberia/db";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
@@ -36,10 +36,12 @@ function waLink(celular: string): string {
 
 export function ClienteFicha({
   detail,
+  loyalty,
   tz,
   canEdit,
 }: {
   detail: CustomerDetail;
+  loyalty: CustomerLoyalty;
   tz: string;
   canEdit: boolean;
 }) {
@@ -57,6 +59,26 @@ export function ClienteFicha({
       </Link>
 
       <Cabecera detail={detail} canEdit={canEdit} />
+
+      {(loyalty.disponibles > 0 || loyalty.faltan != null) && (
+        <div
+          className="staff-card"
+          style={{ padding: "12px 16px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}
+        >
+          {loyalty.disponibles > 0 && (
+            <span className="staff-chip" style={{ borderColor: "var(--cobre)", color: "var(--cobre)" }}>
+              {loyalty.disponibles} corte{loyalty.disponibles > 1 ? "s" : ""} gratis disponible
+              {loyalty.disponibles > 1 ? "s" : ""}
+            </span>
+          )}
+          <span className="staff-muted">
+            {loyalty.atendidas} atendidos
+            {loyalty.faltan != null
+              ? ` · faltan ${loyalty.faltan} para el próximo corte gratis`
+              : ""}
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat k="Gasto total" v={COP.format(detail.gastoTotal)} sub="servicios atendidos" />
