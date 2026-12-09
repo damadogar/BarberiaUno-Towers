@@ -14,6 +14,9 @@ export * from "./features";
 // Motor de agenda: disponibilidad, apartados y creación de citas (E1.2).
 export * from "./agenda";
 
+// Panel de agenda: listado con filtros, estados, cita manual/walk-in, bloqueos y cierre (E2.1).
+export * from "./agenda-panel";
+
 // Reservas: verificación de celular por código e identificación/alta de cliente (E1.3).
 export * from "./verification";
 export * from "./customers";
