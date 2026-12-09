@@ -18,6 +18,41 @@ import { withTenant, type TenantTransactionClient } from "./tenant";
 /** Minutos que dura un apartado de hora (SlotHold) antes de liberarse. */
 export const HOLD_MINUTES = 10;
 
+export interface BookingCatalog {
+  services: { id: string; nombre: string; duracionMin: number; precio: string }[];
+  barbers: { id: string; nombre: string; foto: string | null; serviceIds: string[] }[];
+}
+
+/** Catálogo público para reservar: servicios activos y barberos activos con los servicios que hacen. */
+export function getBookingCatalog(base: PrismaClient, tenantId: string): Promise<BookingCatalog> {
+  return withTenant(base, tenantId, async (tx) => {
+    const services = await tx.service.findMany({
+      where: { activo: true },
+      select: { id: true, nombre: true, duracionMin: true, precio: true },
+      orderBy: { nombre: "asc" },
+    });
+    const barbers = await tx.barber.findMany({
+      where: { activo: true },
+      select: { id: true, nombre: true, foto: true, services: { select: { serviceId: true } } },
+      orderBy: { nombre: "asc" },
+    });
+    return {
+      services: services.map((s) => ({
+        id: s.id,
+        nombre: s.nombre,
+        duracionMin: s.duracionMin,
+        precio: s.precio.toString(),
+      })),
+      barbers: barbers.map((b) => ({
+        id: b.id,
+        nombre: b.nombre,
+        foto: b.foto,
+        serviceIds: b.services.map((x) => x.serviceId),
+      })),
+    };
+  });
+}
+
 export interface SlotQuery {
   barberId: string;
   serviceId: string;
@@ -211,6 +246,11 @@ export function createAppointment(
     if (!tenant) {
       throw new Error("Tenant no encontrado.");
     }
+    // Libera primero el propio apartado para que no cuente como ocupado al re-validar
+    // (todo en la misma transacción: si la creación falla, el apartado también se restaura).
+    if (input.holdToken) {
+      await tx.slotHold.deleteMany({ where: { token: input.holdToken } });
+    }
     const { dateKey, minutes } = localFromUtc(input.startUtc, tenant.zonaHoraria);
     const ctx = await loadAvailabilityContext(tx, tenantId, { ...input, dateKey });
     if (!ctx) {
@@ -220,7 +260,7 @@ export function createAppointment(
       throw new Error("La hora seleccionada ya no está disponible.");
     }
     const fin = new Date(input.startUtc.getTime() + ctx.availability.durationMin * 60_000);
-    const appointment = await tx.appointment.create({
+    return tx.appointment.create({
       data: {
         tenantId,
         barberId: input.barberId,
@@ -232,10 +272,6 @@ export function createAppointment(
         origen: input.origen,
       },
     });
-    if (input.holdToken) {
-      await tx.slotHold.deleteMany({ where: { token: input.holdToken } });
-    }
-    return appointment;
   });
 }
 
