@@ -17,6 +17,9 @@ export * from "./agenda";
 // Panel de agenda: listado con filtros, estados, cita manual/walk-in, bloqueos y cierre (E2.1).
 export * from "./agenda-panel";
 
+// Panel de barberos: alta/baja, edición, servicios, comisiones, horario y ficha (E2.2, §6.2).
+export * from "./barbers";
+
 // Reservas: verificación de celular por código e identificación/alta de cliente (E1.3).
 export * from "./verification";
 export * from "./customers";
