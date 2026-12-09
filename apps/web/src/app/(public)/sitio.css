@@ -26,12 +26,14 @@
 .site * {
   box-sizing: border-box;
 }
-html:has(.site) {
+html:has(.site),
+body:has(.site) {
   background: #0c0b0a;
   scroll-behavior: smooth;
 }
 .site {
-  background: var(--bg);
+  /* transparente a propósito: deja ver el fondo cinematográfico fijo que va detrás */
+  background: transparent;
   color: var(--bone);
   color-scheme: dark;
   font-family: var(--font-hanken), system-ui, sans-serif;
@@ -1185,7 +1187,8 @@ html:has(.site) {
 .site-cinebg {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0; /* sobre el fondo del body, debajo del contenido (.section va en z-index:1) */
+  pointer-events: none;
 }
 .site-cinebg .cimg {
   position: absolute;

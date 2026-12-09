@@ -32,7 +32,13 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       {/* Fondo cinematográfico */}
       <div className="site-cinebg" aria-hidden="true">
         {CINE.map((src, i) => (
-          <div key={src} className={`cimg ${i === 0 ? "on" : ""}`} data-bg={src} />
+          <div
+            key={src}
+            className={`cimg ${i === 0 ? "on" : ""}`}
+            data-bg={src}
+            // La primera se pinta de una (sin esperar al JS); el resto se difieren.
+            style={i === 0 ? { backgroundImage: `url("${src}")` } : undefined}
+          />
         ))}
       </div>
 
