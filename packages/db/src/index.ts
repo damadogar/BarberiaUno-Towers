@@ -11,6 +11,9 @@ export * from "./tenant";
 // Resolución de feature flags por tenant (§2).
 export * from "./features";
 
+// Motor de agenda: disponibilidad, apartados y creación de citas (E1.2).
+export * from "./agenda";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;

@@ -123,8 +123,9 @@ enum ReportChannel {
 }
 
 enum ScheduleExceptionType {
-  LIBRE
-  HORARIO_ESPECIAL
+  LIBRE // día libre completo (vacaciones, festivo)
+  HORARIO_ESPECIAL // reemplaza el horario semanal ese día
+  BLOQUEO // resta una franja del día (almuerzo, descanso)
 }
 
 enum ConsentType {
@@ -144,6 +145,8 @@ model Tenant {
   dominio         String?  @unique
   plan            Plan     @default(BASICO)
   zonaHoraria     String   @default("America/Bogota")
+  pasoAgendaMin   Int      @default(15) // rejilla de horas de inicio ofrecidas (minutos)
+  colchonMin      Int      @default(10) // descanso tras cada cita (minutos)
   configuracion   Json     @default("{}")
   whatsappPhoneId String?  @unique
   googleReviewUrl String?
@@ -313,6 +316,7 @@ model Barber {
   comisionPct     Decimal  @db.Decimal(5, 2)
   activo          Boolean  @default(true)
   turnosVariables Boolean  @default(false)
+  colchonMin      Int? // override del colchón de la barbería (minutos); null = usa el de la barbería
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
