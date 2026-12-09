@@ -1,0 +1,429 @@
+/* =========================================================================
+   Sistema visual del ÁREA DE EQUIPO (login + panel) — BarberIA
+   Hermano del sitio público: platino + vino sobre carbón, Marcellus + Hanken.
+   Dirección aprobada: Variante B (marco oscuro + lienzo claro), acento ACERO,
+   botón que enciende en COBRE al hover, VINO solo para estados puntuales.
+   Las fuentes llegan como variables CSS desde el layout raíz
+   (--font-marcellus / --font-hanken).
+   ========================================================================= */
+
+.staff {
+  --font-head: var(--font-marcellus), Georgia, "Times New Roman", serif;
+  --font-ui: var(--font-hanken), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Neutros de marca */
+  --carbon-900: #0c0b0a;
+  --carbon-850: #121110;
+  --carbon-800: #17150f;
+  --carbon-700: #1f1d1a;
+  --line: #2b2824;
+  --line-soft: #231f1b;
+  --platino: #d9d6cf;
+  --platino-2: #a7a39b;
+  --platino-3: #726e66;
+
+  /* Acentos */
+  --acero: #717b88; /* acento principal (selección, foco, nav activa) */
+  --acero-2: #828c99;
+  --acero-rgb: 113, 123, 136;
+  --cobre: #9c5a33; /* encendido de botones al hover */
+  --cobre-ink: #fbeee4;
+  --vino: #7b2b34; /* SOLO estados puntuales (sin cita / alerta) */
+  --vino-ink: #f3e7e3;
+
+  /* Contexto PANEL (lienzo claro) — valores por defecto */
+  --app-bg: #f4f1ea;
+  --card-bg: #ffffff;
+  --card-line: #e7e1d6;
+  --ink: #1c1a17;
+  --ink-2: #5f5a52;
+  --ink-3: #8f897e;
+  --field-bg: #ffffff;
+  --field-line: #d9d2c6;
+  --field-ink: #1c1a17;
+
+  /* Botón primario: carbón → cobre al hover */
+  --btn-bg: #1c1a17;
+  --btn-ink: #f4f1ea;
+  --btn-bg-hover: #9c5a33;
+  --btn-ink-hover: #fbeee4;
+
+  font-family: var(--font-ui);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Contexto LOGIN (siempre sobre oscuro) */
+.staff-login {
+  --app-bg: var(--carbon-900);
+  --ink: var(--platino);
+  --ink-2: var(--platino-2);
+  --ink-3: var(--platino-3);
+  --card-bg: var(--carbon-850);
+  --card-line: var(--line);
+  --field-bg: var(--carbon-800);
+  --field-line: var(--line);
+  --field-ink: var(--platino);
+  /* en el login el botón descansa en claro y enciende en cobre */
+  --btn-bg: #e8e4dc;
+  --btn-ink: #17150f;
+  --btn-bg-hover: #9c5a33;
+  --btn-ink-hover: #fbeee4;
+}
+
+/* ===== Primitivos ===== */
+.staff-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5ch;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.staff-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--acero-rgb), 0.5);
+}
+.staff-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.staff-btn--primary {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+.staff-btn--primary:hover:not(:disabled) {
+  background: var(--btn-bg-hover);
+  color: var(--btn-ink-hover);
+  box-shadow: 0 4px 16px rgba(156, 90, 51, 0.3);
+}
+.staff-btn--ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px solid var(--card-line);
+}
+.staff-btn--ghost:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.staff-input {
+  height: 44px;
+  width: 100%;
+  border-radius: 10px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  color: var(--field-ink);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.staff-input::placeholder {
+  color: var(--ink-3);
+}
+.staff-input:focus {
+  outline: none;
+  border-color: var(--acero);
+  box-shadow: 0 0 0 3px rgba(var(--acero-rgb), 0.3);
+}
+
+.staff-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.staff-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(12, 11, 10, 0.04);
+}
+.staff-card__head {
+  padding: 18px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.staff-card__title {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  margin: 0;
+}
+.staff-card__body {
+  padding: 12px 20px 20px;
+}
+
+/* ===== LOGIN (split: foto + formulario) ===== */
+.staff-login {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  background: var(--app-bg);
+}
+.staff-login__photo {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  background-image:
+    linear-gradient(to right, rgba(12, 11, 10, 0.15), rgba(12, 11, 10, 0.78)),
+    url("/images/fachada.jpg");
+}
+.staff-login__brand {
+  position: absolute;
+  left: 38px;
+  top: 34px;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 23px;
+  letter-spacing: 0.14em;
+}
+.staff-login__tag {
+  position: absolute;
+  left: 38px;
+  right: 38px;
+  bottom: 34px;
+  color: #e8e4dc;
+  font-size: 15px;
+  line-height: 1.55;
+  border-left: 2px solid var(--acero);
+  padding-left: 15px;
+}
+.staff-login__panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px clamp(28px, 6vw, 60px);
+  background: var(--card-bg);
+}
+.staff-login__eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.staff-login__title {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 30px;
+  color: #fff;
+  margin: 0.3em 0 0.1em;
+}
+.staff-login__sub {
+  color: var(--ink-2);
+  font-size: 14px;
+  margin: 0 0 26px;
+}
+
+/* ===== PANEL (chrome) ===== */
+.staff-panel {
+  min-height: 100svh;
+  display: flex;
+  background: var(--app-bg);
+}
+.staff-side {
+  width: 236px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--carbon-850);
+  border-right: 1px solid var(--line-soft);
+  color: var(--platino);
+}
+.staff-side__brand {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.staff-side__brand-name {
+  font-family: var(--font-head);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: #fff;
+}
+.staff-side__brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--platino-3);
+  margin-top: 3px;
+}
+.staff-nav {
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.staff-nav__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--platino-2);
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.staff-nav__link:hover {
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--platino);
+}
+.staff-nav__link[aria-current="page"] {
+  background: rgba(var(--acero-rgb), 0.22);
+  color: #fff;
+  font-weight: 500;
+}
+.staff-nav__link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--acero);
+}
+.staff-side__foot {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--platino-3);
+}
+.staff-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-bg);
+}
+.staff-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--card-line);
+}
+.staff-topbar__who {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.staff-topbar__who b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.staff-topbar__role {
+  color: var(--ink-3);
+}
+.staff-content {
+  flex: 1;
+  padding: 26px 24px 48px;
+}
+.staff-title {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--ink);
+  margin: 0 0 20px;
+}
+.staff-chip {
+  display: inline-block;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--card-line);
+  color: var(--ink-2);
+  background: var(--card-bg);
+}
+.staff-metric {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--ink);
+  margin: 4px 0 0;
+}
+
+/* ===== Responsive (el panel también debe servir en celular) ===== */
+@media (max-width: 860px) {
+  .staff-login {
+    grid-template-columns: 1fr;
+  }
+  .staff-login__photo {
+    min-height: 168px;
+  }
+  .staff-login__panel {
+    padding: 36px 24px 44px;
+  }
+  .staff-panel {
+    flex-direction: column;
+  }
+  .staff-side {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+  }
+  .staff-side__brand {
+    border-bottom: 0;
+    border-right: 1px solid var(--line-soft);
+    padding: 12px 16px;
+    white-space: nowrap;
+  }
+  .staff-side__brand-sub {
+    display: none;
+  }
+  .staff-nav {
+    flex-direction: row;
+    padding: 8px 10px;
+  }
+  .staff-nav__link {
+    white-space: nowrap;
+  }
+  .staff-nav__link[aria-current="page"]::before {
+    top: auto;
+    bottom: 0;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+  .staff-side__foot {
+    display: none;
+  }
+  .staff-content {
+    padding: 18px 16px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-btn,
+  .staff-input,
+  .staff-nav__link {
+    transition: none;
+  }
+}

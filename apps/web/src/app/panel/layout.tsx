@@ -1,13 +1,15 @@
 import type { Feature } from "@barberia/core";
 import { getEnabledFeatures } from "@barberia/db";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { PanelNav } from "@/components/panel-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { prisma } from "@/lib/prisma";
 import { visibleNav } from "@/lib/nav";
 import { getPanelSession } from "@/lib/session";
+
+import "../staff.css";
 
 const ROLE_LABEL: Record<string, string> = {
   SUPERADMIN: "Superadmin",
@@ -37,33 +39,25 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const nav = visibleNav(session.role, enabled);
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-60 flex-col border-r border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 p-4">
-          <p className="text-sm font-semibold text-neutral-900">{tenantName}</p>
-          <p className="text-xs text-neutral-500">BarberIA</p>
+    <div className="staff staff-panel">
+      <aside className="staff-side">
+        <div className="staff-side__brand">
+          <div className="staff-side__brand-name">{tenantName}</div>
+          <div className="staff-side__brand-sub">Panel</div>
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 p-2">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <PanelNav items={nav} />
+        <div className="staff-side__foot">BarberIA</div>
       </aside>
-      <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-3">
-          <div className="text-sm text-neutral-600">
-            {session.name} ·{" "}
-            <span className="text-neutral-400">{ROLE_LABEL[session.role] ?? session.role}</span>
+
+      <div className="staff-main">
+        <header className="staff-topbar">
+          <div className="staff-topbar__who">
+            <b>{session.name}</b> ·{" "}
+            <span className="staff-topbar__role">{ROLE_LABEL[session.role] ?? session.role}</span>
           </div>
           <SignOutButton />
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className="staff-content">{children}</main>
       </div>
     </div>
   );

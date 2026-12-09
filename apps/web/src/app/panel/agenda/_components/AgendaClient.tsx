@@ -162,7 +162,7 @@ export default function AgendaClient(props: AgendaClientProps) {
     <div className="flex flex-col gap-4">
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Agenda</h1>
+        <h1 className="staff-title" style={{ margin: 0 }}>Agenda</h1>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setModal({ kind: "nueva" })}>Nueva cita</Button>
           <Button variant="ghost" onClick={() => setModal({ kind: "walkin" })}>
@@ -183,7 +183,9 @@ export default function AgendaClient(props: AgendaClientProps) {
               key={v}
               onClick={() => setParams({ vista: v })}
               className={`rounded px-3 py-1.5 text-sm capitalize ${
-                vista === v ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
+                vista === v
+                  ? "bg-[#1c1a17] text-[#f4f1ea]"
+                  : "text-neutral-600 hover:bg-neutral-100"
               }`}
               aria-pressed={vista === v}
             >
@@ -535,9 +537,9 @@ function ActBtn({
     <button
       onClick={onClick}
       disabled={pending}
-      className={`rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${
+      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
         primary
-          ? "bg-neutral-900 text-white hover:bg-neutral-700"
+          ? "bg-[#1c1a17] text-[#f4f1ea] hover:bg-[#9c5a33]"
           : "border border-neutral-300 text-neutral-700 hover:bg-neutral-100"
       }`}
     >
@@ -569,7 +571,7 @@ function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{titulo}</h2>
+          <h2 className="staff-card__title">{titulo}</h2>
           <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
             ✕
           </button>

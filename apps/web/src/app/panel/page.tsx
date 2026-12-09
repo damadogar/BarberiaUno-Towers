@@ -31,13 +31,13 @@ export default async function PanelHome() {
     const totalTenants = await prisma.tenant.count();
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Plataforma</h1>
+        <h1 className="staff-title">Plataforma</h1>
         <Card>
           <CardHeader>
             <CardTitle>Barberías registradas</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{totalTenants}</p>
+            <p className="staff-metric">{totalTenants}</p>
           </CardContent>
         </Card>
       </div>
@@ -55,7 +55,7 @@ export default async function PanelHome() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Resumen</h1>
+      <h1 className="staff-title">Resumen</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
@@ -63,7 +63,7 @@ export default async function PanelHome() {
             <CardTitle>Barberos</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{barberos}</p>
+            <p className="staff-metric">{barberos}</p>
           </CardContent>
         </Card>
         <Card>
@@ -71,7 +71,7 @@ export default async function PanelHome() {
             <CardTitle>Clientes</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{clientes}</p>
+            <p className="staff-metric">{clientes}</p>
           </CardContent>
         </Card>
         <Card>
@@ -79,7 +79,7 @@ export default async function PanelHome() {
             <CardTitle>Módulos activos</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{enabled.size}</p>
+            <p className="staff-metric">{enabled.size}</p>
           </CardContent>
         </Card>
       </div>
@@ -91,10 +91,7 @@ export default async function PanelHome() {
         <CardContent>
           <ul className="flex flex-wrap gap-2">
             {[...enabled].map((feature) => (
-              <li
-                key={feature}
-                className="rounded-full bg-neutral-100 px-3 py-1 text-sm text-neutral-700"
-              >
+              <li key={feature} className="staff-chip">
                 {FEATURE_LABEL[feature]}
               </li>
             ))}
