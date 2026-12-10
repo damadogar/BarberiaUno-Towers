@@ -71,16 +71,16 @@ function ConfigCard({ config }: { config: LoyaltyConfig }) {
         <span className="staff-muted">Define cómo premia la barbería a sus clientes.</span>
       </div>
       <div className="staff-card__body flex flex-col gap-5">
-        <label className="flex items-start gap-3">
+        <label className="staff-check-row">
           <input
             type="checkbox"
+            className="staff-check"
             checked={visitas}
             onChange={(e) => setVisitas(e.target.checked)}
-            className="mt-1"
           />
-          <span>
-            <span className="font-medium text-neutral-800">Corte gratis por visitas</span>
-            <span className="block staff-muted">
+          <span className="staff-check-row__text">
+            <b>Corte gratis por visitas</b>
+            <span>
               Cada cierto número de servicios atendidos, el siguiente es gratis. Se otorga solo al
               cerrar el servicio.
             </span>
@@ -97,23 +97,21 @@ function ConfigCard({ config }: { config: LoyaltyConfig }) {
             value={cada}
             disabled={!visitas}
             onChange={(e) => setCada(e.target.value)}
-            style={{ width: 90, height: 40 }}
+            style={{ width: 90 }}
           />
           <span className="staff-muted">servicios atendidos</span>
         </div>
 
-        <label className="flex items-start gap-3 border-t border-neutral-100 pt-5">
+        <label className="staff-check-row" style={{ borderTop: "1px solid var(--card-line)", paddingTop: 18 }}>
           <input
             type="checkbox"
+            className="staff-check"
             checked={cumple}
             onChange={(e) => setCumple(e.target.checked)}
-            className="mt-1"
           />
-          <span>
-            <span className="font-medium text-neutral-800">Corte gratis de cumpleaños</span>
-            <span className="block staff-muted">
-              Para clientes con 1 año o más de antigüedad. Válido durante su mes de cumpleaños.
-            </span>
+          <span className="staff-check-row__text">
+            <b>Corte gratis de cumpleaños</b>
+            <span>Para clientes con 1 año o más de antigüedad. Válido durante su mes de cumpleaños.</span>
           </span>
         </label>
 
@@ -143,44 +141,37 @@ function CumpleanosCard({ cumpleanos }: { cumpleanos: BirthdayRow[] }) {
         {cumpleanos.length === 0 ? (
           <p className="staff-empty">Ningún cliente cumple años en los próximos 30 días.</p>
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="staff-table">
             <thead>
-              <tr className="text-left">
-                {["Cliente", "Cumpleaños", "Faltan", "Beneficio", ""].map((h) => (
-                  <th
-                    key={h}
-                    className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500"
-                  >
-                    {h}
-                  </th>
-                ))}
+              <tr>
+                <th>Cliente</th>
+                <th>Cumpleaños</th>
+                <th>Faltan</th>
+                <th>Beneficio</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {cumpleanos.map((c) => (
-                <tr key={c.id} className="border-t border-neutral-100">
-                  <td className="px-3 py-2 font-medium text-neutral-800">
+                <tr key={c.id}>
+                  <td>
                     {c.nombre} {c.apellido}
                   </td>
-                  <td className="px-3 py-2 text-neutral-700">
+                  <td>
                     {String(c.dia).padStart(2, "0")} {MESES[c.mes - 1]}
                   </td>
-                  <td className="px-3 py-2 text-neutral-700">
-                    {c.faltanDias === 0 ? "Hoy" : `${c.faltanDias} días`}
-                  </td>
-                  <td className="px-3 py-2">
+                  <td>{c.faltanDias === 0 ? "Hoy" : `${c.faltanDias} días`}</td>
+                  <td>
                     {c.elegible ? (
                       <span className="staff-chip">Elegible</span>
                     ) : (
                       <span className="staff-muted">No elegible</span>
                     )}
                     {c.elegible && !c.aceptaMarketing && (
-                      <span style={{ color: "var(--vino)", fontSize: 12, marginLeft: 8 }}>
-                        sin promos
-                      </span>
+                      <span style={{ color: "var(--vino)", fontSize: 12, marginLeft: 8 }}>sin promos</span>
                     )}
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <a
                       className="staff-link"
                       style={{ fontWeight: 500 }}

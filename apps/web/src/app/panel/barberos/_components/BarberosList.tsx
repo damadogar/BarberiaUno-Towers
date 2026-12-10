@@ -33,24 +33,14 @@ export function BarberosList({ barberos }: { barberos: BarberListRow[] }) {
         {barberos.length === 0 ? (
           <p className="staff-empty">Aún no hay barberos. Crea el primero con “Nuevo barbero”.</p>
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="staff-table">
             <thead>
-              <tr className="text-left">
-                <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                  Barbero
-                </th>
-                <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                  Comisión
-                </th>
-                <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                  Servicios
-                </th>
-                <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                  Horario
-                </th>
-                <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                  Estado
-                </th>
+              <tr>
+                <th>Barbero</th>
+                <th className="num">Comisión</th>
+                <th className="num">Servicios</th>
+                <th>Horario</th>
+                <th>Estado</th>
               </tr>
             </thead>
             <tbody>
@@ -82,8 +72,8 @@ function BarberRow({ barbero }: { barbero: BarberListRow }) {
   }
 
   return (
-    <tr className="border-t border-neutral-100">
-      <td className="px-5 py-3">
+    <tr>
+      <td>
         <div className="flex items-center gap-3">
           <span
             className={`staff-avatar${barbero.foto ? "" : " mono"}`}
@@ -98,16 +88,16 @@ function BarberRow({ barbero }: { barbero: BarberListRow }) {
           {barbero.turnosVariables && <span className="staff-chip">Turnos variables</span>}
         </div>
       </td>
-      <td className="px-5 py-3">{barbero.comisionPct}%</td>
-      <td className="px-5 py-3">{barbero.serviciosCount}</td>
-      <td className="px-5 py-3">
+      <td className="num">{barbero.comisionPct}%</td>
+      <td className="num">{barbero.serviciosCount}</td>
+      <td>
         {barbero.tieneHorario ? (
           <span className="staff-muted">Definido</span>
         ) : (
           <span style={{ color: "var(--vino)", fontSize: 13 }}>Sin horario</span>
         )}
       </td>
-      <td className="px-5 py-3">
+      <td>
         <button
           className="staff-switch"
           data-on={barbero.activo}
@@ -151,22 +141,16 @@ function NuevoBarberoDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="staff-card__title">Nuevo barbero</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
+    <div className="staff-dialog-overlay" onClick={onClose}>
+      <div className="staff-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-dialog__head">
+          <h2 className="staff-dialog__title">Nuevo barbero</h2>
+          <button onClick={onClose} className="staff-dialog__close" aria-label="Cerrar">
             ✕
           </button>
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+        <form onSubmit={submit} className="staff-dialog__body flex flex-col gap-4">
+          <div className="staff-field">
             <Label htmlFor="nb-nombre">Nombre</Label>
             <Input
               id="nb-nombre"
@@ -176,7 +160,7 @@ function NuevoBarberoDialog({ onClose }: { onClose: () => void }) {
               placeholder="Nombre y apellido"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="nb-comision">Comisión (%)</Label>
             <Input
               id="nb-comision"
@@ -189,9 +173,14 @@ function NuevoBarberoDialog({ onClose }: { onClose: () => void }) {
               onChange={(e) => setComision(e.target.value)}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={turnos} onChange={(e) => setTurnos(e.target.checked)} />
-            Turnos variables (horario cambia por fecha)
+          <label className="staff-check-row">
+            <input
+              type="checkbox"
+              className="staff-check"
+              checked={turnos}
+              onChange={(e) => setTurnos(e.target.checked)}
+            />
+            <span>Turnos variables (horario cambia por fecha)</span>
           </label>
           {error && <p style={{ color: "var(--vino)", fontSize: 13 }}>{error}</p>}
           <Button type="submit" disabled={pending} style={{ width: "100%" }}>

@@ -5,9 +5,9 @@ import SiteEffects from "./_components/SiteEffects";
 import "./sitio.css";
 
 export const metadata: Metadata = {
-  title: "BarberDemo · Barbería en Bogotá",
+  title: "BarberDemo · Barbería",
   description:
-    "Barbería moderna en Chapinero, Bogotá. Fades de precisión, barba a navaja y ritual de toalla caliente. Reserva tu cita en línea en un minuto.",
+    "Barbería moderna. Fades de precisión, barba a navaja y ritual de toalla caliente. Reserva tu cita en línea en un minuto.",
 };
 
 // Imágenes del fondo cinematográfico (crossfade al hacer scroll). Se cargan diferidas.

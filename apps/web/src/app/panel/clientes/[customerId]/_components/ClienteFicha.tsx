@@ -103,35 +103,30 @@ export function ClienteFicha({
           {detail.historial.length === 0 ? (
             <p className="staff-empty">Este cliente aún no tiene citas.</p>
           ) : (
-            <table className="w-full border-collapse text-sm">
+            <table className="staff-table">
               <thead>
-                <tr className="text-left">
-                  {["Fecha", "Servicio", "Barbero", "Estado", "Cobrado"].map((h) => (
-                    <th
-                      key={h}
-                      className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
+                <tr>
+                  <th>Fecha</th>
+                  <th>Servicio</th>
+                  <th>Barbero</th>
+                  <th>Estado</th>
+                  <th className="num">Cobrado</th>
                 </tr>
               </thead>
               <tbody>
                 {detail.historial.map((h) => (
-                  <tr key={h.id} className="border-t border-neutral-100">
-                    <td className="px-3 py-2 text-neutral-700">{fmtFecha.format(new Date(h.inicio))}</td>
-                    <td className="px-3 py-2">{h.servicio}</td>
-                    <td className="px-3 py-2 text-neutral-700">{h.barbero}</td>
-                    <td className="px-3 py-2">
+                  <tr key={h.id}>
+                    <td>{fmtFecha.format(new Date(h.inicio))}</td>
+                    <td>{h.servicio}</td>
+                    <td>{h.barbero}</td>
+                    <td>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ESTADO_BADGE[h.estado] ?? ""}`}
                       >
                         {ESTADO_LABEL[h.estado] ?? h.estado}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-neutral-700">
-                      {h.valorCobrado != null ? COP.format(h.valorCobrado) : "—"}
-                    </td>
+                    <td className="num">{h.valorCobrado != null ? COP.format(h.valorCobrado) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -157,19 +152,15 @@ function Stat({
   small?: boolean;
 }) {
   return (
-    <div className="staff-card" style={{ padding: 18 }}>
-      <div style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--ink-3)" }}>
-        {k}
-      </div>
-      <p
-        className="staff-metric"
-        style={{ fontSize: small ? 20 : 30, color: alert ? "var(--vino)" : undefined, fontFamily: small ? "var(--font-ui)" : undefined, fontWeight: small ? 600 : undefined }}
+    <div className="staff-stat">
+      <div className="staff-stat__label">{k}</div>
+      <div
+        className="staff-stat__value"
+        style={{ color: alert ? "var(--vino)" : undefined, fontSize: small ? 18 : undefined }}
       >
         {v}
-      </p>
-      <div className="staff-muted" style={{ marginTop: 6 }}>
-        {sub}
       </div>
+      <div className="staff-stat__hint">{sub}</div>
     </div>
   );
 }
@@ -280,37 +271,31 @@ function EditarDialog({ detail, onClose }: { detail: CustomerDetail; onClose: ()
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="staff-card__title">Editar cliente</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
+    <div className="staff-dialog-overlay" onClick={onClose}>
+      <div className="staff-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-dialog__head">
+          <h2 className="staff-dialog__title">Editar cliente</h2>
+          <button onClick={onClose} className="staff-dialog__close" aria-label="Cerrar">
             ✕
           </button>
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form onSubmit={submit} className="staff-dialog__body flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="ec-nombre">Nombre</Label>
               <Input id="ec-nombre" required value={f.nombre} onChange={(e) => set("nombre", e.target.value)} />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="ec-apellido">Apellido</Label>
               <Input id="ec-apellido" value={f.apellido} onChange={(e) => set("apellido", e.target.value)} />
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="ec-correo">Correo</Label>
             <Input id="ec-correo" type="email" value={f.correo} onChange={(e) => set("correo", e.target.value)} />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="ec-dia">Cumple (día)</Label>
               <Input
                 id="ec-dia"
@@ -321,7 +306,7 @@ function EditarDialog({ detail, onClose }: { detail: CustomerDetail; onClose: ()
                 onChange={(e) => set("cumpleanosDia", e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="ec-mes">Mes</Label>
               <Input
                 id="ec-mes"
@@ -332,7 +317,7 @@ function EditarDialog({ detail, onClose }: { detail: CustomerDetail; onClose: ()
                 onChange={(e) => set("cumpleanosMes", e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="ec-ano">Año</Label>
               <Input
                 id="ec-ano"
@@ -342,7 +327,7 @@ function EditarDialog({ detail, onClose }: { detail: CustomerDetail; onClose: ()
               />
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="ec-desde">Cliente desde</Label>
             <Input
               id="ec-desde"
@@ -351,17 +336,23 @@ function EditarDialog({ detail, onClose }: { detail: CustomerDetail; onClose: ()
               onChange={(e) => set("clienteDesde", e.target.value)}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={f.fidelizado} onChange={(e) => set("fidelizado", e.target.checked)} />
-            Cliente fidelizado
-          </label>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <label className="staff-check-row">
             <input
               type="checkbox"
+              className="staff-check"
+              checked={f.fidelizado}
+              onChange={(e) => set("fidelizado", e.target.checked)}
+            />
+            <span>Cliente fidelizado</span>
+          </label>
+          <label className="staff-check-row">
+            <input
+              type="checkbox"
+              className="staff-check"
               checked={f.aceptaMarketing}
               onChange={(e) => set("aceptaMarketing", e.target.checked)}
             />
-            Acepta promociones
+            <span>Acepta promociones</span>
           </label>
           {error && <p style={{ color: "var(--vino)", fontSize: 13 }}>{error}</p>}
           <Button type="submit" disabled={pending} style={{ width: "100%", marginTop: 4 }}>

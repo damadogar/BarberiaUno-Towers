@@ -81,11 +81,10 @@ export default async function PublicHome() {
     "@type": "BarberShop",
     name: "BarberDemo",
     description:
-      "Barbería moderna en Chapinero, Bogotá: fades de precisión, barba a navaja y ritual de toalla caliente.",
+      "Barbería moderna: fades de precisión, barba a navaja y ritual de toalla caliente.",
     address: {
       "@type": "PostalAddress",
       streetAddress: "Cra. 13 #85-32, Chapinero",
-      addressLocality: "Bogotá",
       addressCountry: "CO",
     },
     image: "/images/fachada.jpg",
@@ -111,7 +110,7 @@ export default async function PublicHome() {
             El oficio
             <br />
             del buen corte
-            <span className="thin">Barbería · Bogotá</span>
+            <span className="thin">Barbería</span>
           </h1>
           <p className="lead anim-up d3">
             Fades de precisión, barba a navaja y ritual de toalla caliente en un espacio de
@@ -187,7 +186,7 @@ export default async function PublicHome() {
             <dl className="ficha reveal">
               <div>
                 <dt>Dónde</dt>
-                <dd>Chapinero, Bogotá. A dos cuadras de la estación.</dd>
+                <dd>Chapinero. A dos cuadras de la estación.</dd>
               </div>
               <div>
                 <dt>Horario</dt>
@@ -345,7 +344,7 @@ export default async function PublicHome() {
                 <dl>
                   <dt>Dirección</dt>
                   <dd>
-                    Cra. 13 #85-32, Chapinero · Bogotá <span className="muted">(demo)</span>
+                    Cra. 13 #85-32, Chapinero <span className="muted">(demo)</span>
                   </dd>
                   <dt>Horario</dt>
                   <dd>Lunes a sábado · 9:00 a.m. a 8:00 p.m.</dd>

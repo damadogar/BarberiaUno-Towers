@@ -141,26 +141,20 @@ function EditarDialog({ detail, onClose }: { detail: BarberDetail; onClose: () =
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="staff-card__title">Editar barbero</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
+    <div className="staff-dialog-overlay" onClick={onClose}>
+      <div className="staff-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-dialog__head">
+          <h2 className="staff-dialog__title">Editar barbero</h2>
+          <button onClick={onClose} className="staff-dialog__close" aria-label="Cerrar">
             ✕
           </button>
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+        <form onSubmit={submit} className="staff-dialog__body flex flex-col gap-4">
+          <div className="staff-field">
             <Label htmlFor="ed-nombre">Nombre</Label>
             <Input id="ed-nombre" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="ed-comision">Comisión base (%)</Label>
             <Input
               id="ed-comision"
@@ -172,7 +166,7 @@ function EditarDialog({ detail, onClose }: { detail: BarberDetail; onClose: () =
               onChange={(e) => setComision(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="ed-foto">Foto (URL)</Label>
             <Input
               id="ed-foto"
@@ -181,9 +175,14 @@ function EditarDialog({ detail, onClose }: { detail: BarberDetail; onClose: () =
               placeholder="/images/barbero-01.jpg"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={turnos} onChange={(e) => setTurnos(e.target.checked)} />
-            Turnos variables
+          <label className="staff-check-row">
+            <input
+              type="checkbox"
+              className="staff-check"
+              checked={turnos}
+              onChange={(e) => setTurnos(e.target.checked)}
+            />
+            <span>Turnos variables</span>
           </label>
           {error && <p style={{ color: "var(--vino)", fontSize: 13 }}>{error}</p>}
           <Button type="submit" disabled={pending} style={{ width: "100%" }}>
@@ -212,16 +211,10 @@ function Estadisticas({ detail }: { detail: BarberDetail }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((c) => (
-        <div key={c.k} className="staff-card" style={{ padding: 18 }}>
-          <div style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--ink-3)" }}>
-            {c.k}
-          </div>
-          <p className="staff-metric" style={{ fontSize: 30 }}>
-            {c.v}
-          </p>
-          <div className="staff-muted" style={{ marginTop: 6 }}>
-            {c.sub}
-          </div>
+        <div key={c.k} className="staff-stat">
+          <div className="staff-stat__label">{c.k}</div>
+          <div className="staff-stat__value">{c.v}</div>
+          <div className="staff-stat__hint">{c.sub}</div>
         </div>
       ))}
     </div>
@@ -275,19 +268,20 @@ function Servicios({ detail }: { detail: BarberDetail }) {
         </span>
       </div>
       <div className="staff-card__body">
-        <div className="flex flex-col divide-y divide-neutral-100">
+        <div className="flex flex-col divide-y divide-[var(--card-line)]">
           {detail.servicios.length === 0 && (
             <p className="staff-empty">No hay servicios activos en la barbería.</p>
           )}
           {rows.map((r) => (
-            <div key={r.serviceId} className="flex flex-wrap items-center gap-3 py-2.5">
-              <label className="flex flex-1 items-center gap-2.5 text-sm">
+            <div key={r.serviceId} className="flex flex-wrap items-center gap-3 py-3">
+              <label className="staff-check-row flex-1" style={{ alignItems: "center" }}>
                 <input
                   type="checkbox"
+                  className="staff-check"
                   checked={r.ofrecido}
                   onChange={(e) => setOfrecido(r.serviceId, e.target.checked)}
                 />
-                <span className="font-medium text-neutral-800">{r.nombre}</span>
+                <span style={{ fontWeight: 500, color: "var(--ink)" }}>{r.nombre}</span>
                 <span className="staff-muted">
                   {r.duracionMin}m · {COP.format(r.precio)}
                 </span>
@@ -382,8 +376,13 @@ function Horario({ detail }: { detail: BarberDetail }) {
           {DAYS.map(({ dia, label }) => {
             const delDia = franjas.filter((f) => f.dia === dia);
             return (
-              <div key={dia} className="flex flex-wrap items-start gap-3 border-b border-neutral-100 py-2">
-                <div className="w-24 pt-1.5 text-sm font-medium text-neutral-700">{label}</div>
+              <div
+                key={dia}
+                className="flex flex-wrap items-start gap-3 border-b border-[var(--card-line)] py-2.5 last:border-b-0"
+              >
+                <div className="w-24 pt-2 text-sm font-medium" style={{ color: "var(--ink)" }}>
+                  {label}
+                </div>
                 <div className="flex flex-1 flex-col gap-2">
                   {delDia.length === 0 && <span className="staff-muted pt-1.5">Descansa</span>}
                   {delDia.map((f) => (
@@ -407,7 +406,8 @@ function Horario({ detail }: { detail: BarberDetail }) {
                       />
                       <button
                         onClick={() => remove(f.id)}
-                        className="text-neutral-400 hover:text-neutral-700"
+                        className="staff-dialog__close"
+                        style={{ width: 30, height: 30 }}
                         aria-label="Quitar franja"
                       >
                         ✕
@@ -417,7 +417,8 @@ function Horario({ detail }: { detail: BarberDetail }) {
                 </div>
                 <button
                   onClick={() => add(dia)}
-                  className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-100"
+                  className="staff-switch"
+                  style={{ fontSize: 12 }}
                 >
                   + Franja
                 </button>

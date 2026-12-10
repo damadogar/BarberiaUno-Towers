@@ -218,10 +218,10 @@ function Section({ titulo, hint, children }: { titulo: string; hint?: string; ch
 
 function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-neutral-100 bg-neutral-50/60 px-4 py-3">
-      <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{label}</div>
-      <div className="mt-1 font-[var(--font-marcellus)] text-2xl text-neutral-900">{value}</div>
-      {hint && <div className="staff-muted text-xs">{hint}</div>}
+    <div className="staff-stat">
+      <div className="staff-stat__label">{label}</div>
+      <div className="staff-stat__value">{value}</div>
+      {hint && <div className="staff-stat__hint">{hint}</div>}
     </div>
   );
 }
@@ -239,14 +239,11 @@ function MiniTable({
 }) {
   if (rows.length === 0) return <p className="staff-empty">{empty}</p>;
   return (
-    <table className="w-full border-collapse text-sm">
+    <table className="staff-table">
       <thead>
-        <tr className="text-left">
+        <tr>
           {head.map((h, i) => (
-            <th
-              key={h}
-              className={`px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 ${i === 0 ? "" : "text-right"}`}
-            >
+            <th key={h} className={i === 0 ? "" : "num"}>
               {h}
             </th>
           ))}
@@ -254,9 +251,9 @@ function MiniTable({
       </thead>
       <tbody>
         {rows.map((r, ri) => (
-          <tr key={ri} className="border-t border-neutral-100">
+          <tr key={ri}>
             {r.map((cell, ci) => (
-              <td key={ci} className={`px-3 py-2 ${ci === 0 ? "font-medium text-neutral-800" : "text-right text-neutral-700"}`}>
+              <td key={ci} className={ci === 0 ? "" : "num"}>
                 {cell}
               </td>
             ))}
@@ -265,9 +262,9 @@ function MiniTable({
       </tbody>
       {foot && (
         <tfoot>
-          <tr className="border-t-2 border-neutral-200 font-semibold">
+          <tr>
             {foot.map((cell, ci) => (
-              <td key={ci} className={`px-3 py-2 ${ci === 0 ? "text-neutral-800" : "text-right text-neutral-800"}`}>
+              <td key={ci} className={ci === 0 ? "" : "num"}>
                 {cell}
               </td>
             ))}

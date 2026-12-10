@@ -61,23 +61,20 @@ export function ClientesList({
             {query ? "Ningún cliente coincide con la búsqueda." : "Aún no hay clientes."}
           </p>
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="staff-table">
             <thead>
-              <tr className="text-left">
-                {["Cliente", "Celular", "Cliente desde", "Citas", "Inasist."].map((h) => (
-                  <th
-                    key={h}
-                    className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500"
-                  >
-                    {h}
-                  </th>
-                ))}
+              <tr>
+                <th>Cliente</th>
+                <th>Celular</th>
+                <th>Cliente desde</th>
+                <th className="num">Citas</th>
+                <th className="num">Inasist.</th>
               </tr>
             </thead>
             <tbody>
               {clientes.map((c) => (
-                <tr key={c.id} className="border-t border-neutral-100">
-                  <td className="px-5 py-3">
+                <tr key={c.id}>
+                  <td>
                     <div className="flex items-center gap-2">
                       <Link href={`/panel/clientes/${c.id}`} className="staff-link">
                         {c.nombre} {c.apellido}
@@ -85,12 +82,12 @@ export function ClientesList({
                       {c.fidelizado && <span className="staff-chip">Fidelizado</span>}
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-neutral-700">{c.celular}</td>
-                  <td className="px-5 py-3 text-neutral-700">{c.clienteDesde ?? "—"}</td>
-                  <td className="px-5 py-3 text-neutral-700">{c.citasCount}</td>
-                  <td className="px-5 py-3">
+                  <td>{c.celular}</td>
+                  <td>{c.clienteDesde ?? "—"}</td>
+                  <td className="num">{c.citasCount}</td>
+                  <td className="num">
                     {c.inasistencias > 0 ? (
-                      <span style={{ color: "var(--vino)" }}>{c.inasistencias}</span>
+                      <span style={{ color: "var(--vino)", fontWeight: 600 }}>{c.inasistencias}</span>
                     ) : (
                       <span className="staff-muted">0</span>
                     )}
@@ -153,32 +150,26 @@ function NuevoClienteDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="staff-card__title">Nuevo cliente</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
+    <div className="staff-dialog-overlay" onClick={onClose}>
+      <div className="staff-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-dialog__head">
+          <h2 className="staff-dialog__title">Nuevo cliente</h2>
+          <button onClick={onClose} className="staff-dialog__close" aria-label="Cerrar">
             ✕
           </button>
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form onSubmit={submit} className="staff-dialog__body flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="nc-nombre">Nombre</Label>
               <Input id="nc-nombre" required value={f.nombre} onChange={(e) => set("nombre", e.target.value)} />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="nc-apellido">Apellido</Label>
               <Input id="nc-apellido" value={f.apellido} onChange={(e) => set("apellido", e.target.value)} />
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="nc-celular">Celular</Label>
             <Input
               id="nc-celular"
@@ -188,12 +179,12 @@ function NuevoClienteDialog({ onClose }: { onClose: () => void }) {
               placeholder="+57…"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="staff-field">
             <Label htmlFor="nc-correo">Correo (opcional)</Label>
             <Input id="nc-correo" type="email" value={f.correo} onChange={(e) => set("correo", e.target.value)} />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="nc-dia">Cumple (día)</Label>
               <Input
                 id="nc-dia"
@@ -204,7 +195,7 @@ function NuevoClienteDialog({ onClose }: { onClose: () => void }) {
                 onChange={(e) => set("cumpleanosDia", e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="nc-mes">Mes</Label>
               <Input
                 id="nc-mes"
@@ -215,7 +206,7 @@ function NuevoClienteDialog({ onClose }: { onClose: () => void }) {
                 onChange={(e) => set("cumpleanosMes", e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="staff-field">
               <Label htmlFor="nc-desde">Cliente desde</Label>
               <Input
                 id="nc-desde"
@@ -225,21 +216,32 @@ function NuevoClienteDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={f.fidelizado} onChange={(e) => set("fidelizado", e.target.checked)} />
-            Cliente fidelizado (antiguo)
-          </label>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={f.aceptaDatos} onChange={(e) => set("aceptaDatos", e.target.checked)} />
-            Autoriza el tratamiento de sus datos (Ley 1581).
-          </label>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <label className="staff-check-row">
             <input
               type="checkbox"
+              className="staff-check"
+              checked={f.fidelizado}
+              onChange={(e) => set("fidelizado", e.target.checked)}
+            />
+            <span>Cliente fidelizado (antiguo)</span>
+          </label>
+          <label className="staff-check-row">
+            <input
+              type="checkbox"
+              className="staff-check"
+              checked={f.aceptaDatos}
+              onChange={(e) => set("aceptaDatos", e.target.checked)}
+            />
+            <span>Autoriza el tratamiento de sus datos (Ley 1581).</span>
+          </label>
+          <label className="staff-check-row">
+            <input
+              type="checkbox"
+              className="staff-check"
               checked={f.aceptaMarketing}
               onChange={(e) => set("aceptaMarketing", e.target.checked)}
             />
-            Acepta promociones (cumpleaños, ofertas).
+            <span>Acepta promociones (cumpleaños, ofertas).</span>
           </label>
           {error && <p style={{ color: "var(--vino)", fontSize: 13 }}>{error}</p>}
           <Button type="submit" disabled={pending} style={{ width: "100%", marginTop: 4 }}>

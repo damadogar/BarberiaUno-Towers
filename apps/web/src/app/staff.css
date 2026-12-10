@@ -439,6 +439,267 @@
   color: var(--ink);
 }
 
+/* ===== Tarjeta de dato (métrica compacta, números legibles con tabular-nums) ===== */
+.staff-stat {
+  border: 1px solid var(--card-line);
+  background: linear-gradient(180deg, #fff, #fbf9f4);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.staff-login .staff-stat {
+  background: var(--carbon-800);
+}
+.staff-stat__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.staff-stat__value {
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.staff-stat__hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ===== Tabla de datos ===== */
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.staff-table thead th {
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  background: #faf7f1;
+  border-bottom: 1px solid var(--card-line);
+  white-space: nowrap;
+}
+.staff-login .staff-table thead th {
+  background: var(--carbon-800);
+}
+.staff-table thead th.num,
+.staff-table tbody td.num,
+.staff-table tfoot td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.staff-table tbody td {
+  padding: 12px 16px;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--card-line);
+}
+.staff-table tbody td:first-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+.staff-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.staff-table tbody tr {
+  transition: background 0.12s ease;
+}
+.staff-table tbody tr:hover {
+  background: rgba(var(--acero-rgb), 0.05);
+}
+.staff-table tfoot td {
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--ink);
+  border-top: 2px solid var(--card-line);
+  font-variant-numeric: tabular-nums;
+}
+/* Tabla que vive pegada a los bordes de una card (sin doble padding) */
+.staff-card > .staff-table:first-child thead th:first-child,
+.staff-card > .staff-table:first-child tbody td:first-child,
+.staff-card > .staff-table:first-child tfoot td:first-child {
+  padding-left: 20px;
+}
+.staff-card > .staff-table:first-child thead th:last-child,
+.staff-card > .staff-table:first-child tbody td:last-child,
+.staff-card > .staff-table:first-child tfoot td:last-child {
+  padding-right: 20px;
+}
+
+/* ===== Select (combina con los inputs) ===== */
+select.staff-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238f897e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  cursor: pointer;
+}
+
+/* ===== Campo (etiqueta + control en columna) ===== */
+.staff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ===== Checkbox de marca ===== */
+.staff-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.staff-check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 5px;
+  background: var(--field-bg);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.staff-check::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  transform: scale(0);
+  transition: transform 0.12s ease;
+  background: var(--cobre-ink);
+  clip-path: polygon(14% 44%, 0 60%, 40% 100%, 100% 22%, 86% 8%, 38% 68%);
+}
+.staff-check:checked {
+  background: var(--acero);
+  border-color: var(--acero);
+}
+.staff-check:checked::before {
+  transform: scale(1);
+}
+.staff-check:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--acero-rgb), 0.35);
+}
+.staff-check-row__text b {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.staff-check-row__text span {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+/* ===== Diálogo (modal) ===== */
+.staff-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(12, 11, 10, 0.5);
+  backdrop-filter: blur(2px);
+  animation: staff-fade 0.15s ease;
+}
+@media (min-width: 640px) {
+  .staff-dialog-overlay {
+    align-items: center;
+    padding: 20px;
+  }
+}
+.staff-dialog {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 24px 60px rgba(12, 11, 10, 0.3);
+  animation: staff-rise 0.2s ease;
+}
+@media (min-width: 640px) {
+  .staff-dialog {
+    border-radius: 18px;
+  }
+}
+.staff-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--card-line);
+}
+.staff-dialog__title {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 19px;
+  color: var(--ink);
+  margin: 0;
+}
+.staff-dialog__close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 16px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.staff-dialog__close:hover {
+  color: var(--ink);
+  background: rgba(var(--acero-rgb), 0.08);
+}
+.staff-dialog__body {
+  padding: 18px 20px 22px;
+}
+@keyframes staff-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes staff-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-dialog-overlay,
+  .staff-dialog {
+    animation: none;
+  }
+}
+
 /* ===== Responsive (el panel también debe servir en celular) ===== */
 @media (max-width: 860px) {
   .staff-login {
