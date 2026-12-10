@@ -1,8 +1,9 @@
 /* =========================================================================
    Sistema visual del ÁREA DE EQUIPO (login + panel) — BarberIA
-   Hermano del sitio público: platino + vino sobre carbón, Marcellus + Hanken.
-   Dirección aprobada: Variante B (marco oscuro + lienzo claro), acento ACERO,
-   botón que enciende en COBRE al hover, VINO solo para estados puntuales.
+   Hermano del sitio público: carbón + latón, Marcellus + Hanken.
+   Dirección aprobada: OSCURO (panel carbón completo), acento LATÓN,
+   botón hueso que enciende en COBRE al hover, VINO solo para estados.
+   Contraste verificado WCAG AA (texto ≥ 4.5:1, marcas de UI ≥ 3:1).
    Las fuentes llegan como variables CSS desde el layout raíz
    (--font-marcellus / --font-hanken).
    ========================================================================= */
@@ -22,34 +23,38 @@
   --platino-2: #a7a39b;
   --platino-3: #726e66;
 
-  /* Acentos */
-  --acero: #717b88; /* acento principal (selección, foco, nav activa) */
-  --acero-2: #828c99;
-  --acero-rgb: 113, 123, 136;
-  --cobre: #9c5a33; /* encendido de botones al hover */
+  /* Acentos — LATÓN como acento (nav activa, foco, selección, enlaces) */
+  --acero: #cba450; /* latón: 7.86:1 sobre el lienzo, 7.31:1 sobre tarjeta */
+  --acero-2: #d8b566;
+  --acero-rgb: 203, 164, 80;
+  --cobre: #9c5a33; /* encendido de botones al hover (texto claro 5.35:1) */
   --cobre-ink: #fbeee4;
-  --vino: #7b2b34; /* SOLO estados puntuales (sin cita / alerta) */
-  --vino-ink: #f3e7e3;
+  --vino: #d98b93; /* vino claro, legible como texto de alerta sobre oscuro (7:1) */
+  --vino-strong: #7b2b34; /* vino saturado para rellenos (pill con texto claro) */
+  --vino-ink: #f0c9ce;
+  --vino-bg: #2a1518;
 
-  /* Contexto PANEL (lienzo claro) — valores por defecto */
-  --app-bg: #f4f1ea;
-  --card-bg: #ffffff;
-  --card-line: #e7e1d6;
-  --ink: #1c1a17;
-  --ink-2: #5f5a52;
-  --ink-3: #8f897e;
-  --field-bg: #ffffff;
-  --field-line: #d9d2c6;
-  --field-ink: #1c1a17;
+  /* Contexto PANEL (lienzo oscuro) — valores por defecto */
+  --app-bg: #16140f;
+  --card-bg: #1f1b15;
+  --card-line: #332e26;
+  --card-head-bg: #1a1710;
+  --ink: #f2ece0; /* 15.6:1 sobre el lienzo */
+  --ink-2: #c6bfb1; /* 10.1:1 — texto secundario */
+  --ink-3: #9a9080; /* 5.85:1 — apagado, sigue legible en tamaño pequeño */
+  --field-bg: #14120d;
+  --field-line: #3c372d;
+  --field-ink: #f2ece0;
 
-  /* Botón primario: carbón → cobre al hover */
-  --btn-bg: #1c1a17;
-  --btn-ink: #f4f1ea;
+  /* Botón primario: hueso → cobre al hover */
+  --btn-bg: #e8e4dc;
+  --btn-ink: #17150f;
   --btn-bg-hover: #9c5a33;
   --btn-ink-hover: #fbeee4;
 
   font-family: var(--font-ui);
   color: var(--ink);
+  color-scheme: dark; /* controles nativos (date, scrollbars) en oscuro */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -324,7 +329,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  background: #fff;
+  background: var(--card-head-bg);
   border-bottom: 1px solid var(--card-line);
 }
 .staff-topbar__who {
@@ -400,7 +405,7 @@
   text-decoration: none;
 }
 .staff-link:hover {
-  color: var(--cobre);
+  color: var(--acero);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -445,7 +450,7 @@
 /* ===== Tarjeta de dato (métrica compacta, números legibles con tabular-nums) ===== */
 .staff-stat {
   border: 1px solid var(--card-line);
-  background: linear-gradient(180deg, #fff, #fbf9f4);
+  background: linear-gradient(180deg, #221e17, #1b1812);
   border-radius: 12px;
   padding: 14px 16px;
 }
@@ -488,7 +493,7 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-3);
-  background: #faf7f1;
+  background: var(--card-head-bg);
   border-bottom: 1px solid var(--card-line);
   white-space: nowrap;
 }
@@ -543,7 +548,7 @@ select.staff-input {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238f897e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239a9080' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 13px center;
   cursor: pointer;

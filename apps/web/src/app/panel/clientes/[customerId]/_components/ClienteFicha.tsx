@@ -217,7 +217,7 @@ function Datos({ detail }: { detail: CustomerDetail }) {
           {items.map((it) => (
             <div key={it.k}>
               <dt className="staff-muted">{it.k}</dt>
-              <dd className="text-sm text-neutral-800">{it.v}</dd>
+              <dd className="text-sm text-[var(--ink)]">{it.v}</dd>
             </div>
           ))}
         </dl>

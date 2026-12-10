@@ -175,17 +175,17 @@ export default function AgendaClient(props: AgendaClientProps) {
       </div>
 
       {/* Barra de controles */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--card-line)] bg-[var(--card-bg)] p-3">
         {/* Vistas */}
-        <div className="flex rounded-md border border-neutral-300 p-0.5">
+        <div className="flex rounded-md border border-[var(--field-line)] p-0.5">
           {(["dia", "semana", "lista"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setParams({ vista: v })}
               className={`rounded px-3 py-1.5 text-sm capitalize ${
                 vista === v
-                  ? "bg-[#1c1a17] text-[#f4f1ea]"
-                  : "text-neutral-600 hover:bg-neutral-100"
+                  ? "bg-[var(--btn-bg)] text-[var(--btn-ink)]"
+                  : "text-[var(--ink-2)] hover:bg-[var(--card-head-bg)]"
               }`}
               aria-pressed={vista === v}
             >
@@ -218,7 +218,7 @@ export default function AgendaClient(props: AgendaClientProps) {
           <select
             value={props.selectedBarberId ?? ""}
             onChange={(e) => setParams({ barbero: e.target.value || null })}
-            className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+            className="staff-input w-auto"
           >
             <option value="">Todos los barberos</option>
             {barbers.map((b) => (
@@ -235,7 +235,7 @@ export default function AgendaClient(props: AgendaClientProps) {
             <select
               value={props.filters.estado ?? ""}
               onChange={(e) => setParams({ estado: e.target.value || null })}
-              className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+              className="staff-input w-auto"
             >
               <option value="">Todos los estados</option>
               {Object.entries(ESTADO_LABEL).map(([k, v]) => (
@@ -247,7 +247,7 @@ export default function AgendaClient(props: AgendaClientProps) {
             <select
               value={props.filters.serviceId ?? ""}
               onChange={(e) => setParams({ servicio: e.target.value || null })}
-              className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+              className="staff-input w-auto"
             >
               <option value="">Todos los servicios</option>
               {services.map((s) => (
@@ -259,7 +259,7 @@ export default function AgendaClient(props: AgendaClientProps) {
             <select
               value={props.filters.origen ?? ""}
               onChange={(e) => setParams({ origen: e.target.value || null })}
-              className="h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+              className="staff-input w-auto"
             >
               <option value="">Todos los orígenes</option>
               {Object.entries(ORIGEN_LABEL).map(([k, v]) => (
@@ -272,7 +272,7 @@ export default function AgendaClient(props: AgendaClientProps) {
         )}
       </div>
 
-      <p className="text-sm text-neutral-500">{tituloFecha}</p>
+      <p className="text-sm text-[var(--ink-3)]">{tituloFecha}</p>
 
       {/* Cuerpo */}
       <AgendaBody
@@ -327,7 +327,7 @@ function AgendaBody(props: AgendaClientProps & { onCerrar: (a: AgendaRowSer) => 
 
   if (appointments.length === 0 && exceptions.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-neutral-300 p-10 text-center text-sm text-neutral-500">
+      <div className="rounded-xl border border-dashed border-[var(--field-line)] p-10 text-center text-sm text-[var(--ink-3)]">
         No hay citas {vista === "dia" ? "para este día" : "en este rango"}.
       </div>
     );
@@ -341,12 +341,12 @@ function AgendaBody(props: AgendaClientProps & { onCerrar: (a: AgendaRowSer) => 
           const delDia = appointments.filter((a) => dayKeyOf(a.inicioIso, tz) === dk);
           return (
             <section key={dk}>
-              <h3 className="mb-2 text-sm font-semibold text-neutral-700">
+              <h3 className="mb-2 text-sm font-semibold text-[var(--ink-2)]">
                 {formatFechaLarga(dk)}{" "}
-                <span className="font-normal text-neutral-400">({delDia.length})</span>
+                <span className="font-normal text-[var(--ink-3)]">({delDia.length})</span>
               </h3>
               {delDia.length === 0 ? (
-                <p className="pl-1 text-sm text-neutral-400">Sin citas.</p>
+                <p className="pl-1 text-sm text-[var(--ink-3)]">Sin citas.</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {delDia.map((a) => (
@@ -372,7 +372,7 @@ function AgendaBody(props: AgendaClientProps & { onCerrar: (a: AgendaRowSer) => 
           const delBarbero = appointments.filter((a) => a.barberId === bid);
           return (
             <section key={bid}>
-              <h3 className="mb-2 text-sm font-semibold text-neutral-700">
+              <h3 className="mb-2 text-sm font-semibold text-[var(--ink-2)]">
                 {delBarbero[0]?.barberNombre}
               </h3>
               <ul className="flex flex-col gap-2">
@@ -406,7 +406,7 @@ function ExceptionList({ exceptions }: { exceptions: ExceptionSer[] }) {
       {exceptions.map((e) => (
         <li
           key={e.id}
-          className="flex items-center justify-between rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-600"
+          className="flex items-center justify-between rounded-md bg-[var(--card-head-bg)] px-3 py-2 text-sm text-[var(--ink-2)]"
         >
           <span>
             {e.barberNombre} ·{" "}
@@ -415,7 +415,7 @@ function ExceptionList({ exceptions }: { exceptions: ExceptionSer[] }) {
               : `Bloqueo ${minutesToHHMM(e.horaInicio ?? 0)}–${minutesToHHMM(e.horaFin ?? 0)}`}
           </span>
           <button
-            className="text-xs text-neutral-500 underline hover:text-neutral-800 disabled:opacity-50"
+            className="text-xs text-[var(--ink-3)] underline hover:text-[var(--ink)] disabled:opacity-50"
             disabled={pending}
             onClick={() => start(() => void deleteExceptionAction({ id: e.id }))}
           >
@@ -456,18 +456,18 @@ function ApptRow({
   const terminal = appt.estado === "ATENDIDA" || appt.estado === "CANCELADA";
 
   return (
-    <li className="rounded-lg border border-neutral-200 bg-white p-3">
+    <li className="rounded-lg border border-[var(--card-line)] bg-[var(--card-bg)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-sm font-semibold text-neutral-900">
-            {conFecha && <span className="mr-1 text-neutral-400">{formatFechaCorta(
+          <span className="font-mono text-sm font-semibold text-[var(--ink)]">
+            {conFecha && <span className="mr-1 text-[var(--ink-3)]">{formatFechaCorta(
               new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(appt.inicioIso)),
             )}</span>}
             {formatHora(new Date(appt.inicioIso), tz)}–{formatHora(new Date(appt.finIso), tz)}
           </span>
           <div>
-            <p className="text-sm font-medium text-neutral-900">{appt.clienteNombre}</p>
-            <p className="text-xs text-neutral-500">
+            <p className="text-sm font-medium text-[var(--ink)]">{appt.clienteNombre}</p>
+            <p className="text-xs text-[var(--ink-3)]">
               {appt.servicioNombre} · {appt.barberNombre} · {ORIGEN_LABEL[appt.origen]}
             </p>
           </div>
@@ -487,7 +487,7 @@ function ApptRow({
       </div>
 
       {/* Acciones */}
-      <div className="mt-2 flex flex-wrap gap-1.5 border-t border-neutral-100 pt-2">
+      <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[var(--card-line)] pt-2">
         {appt.estado === "PENDIENTE" && (
           <ActBtn onClick={() => act("CONFIRMADA")} pending={pending}>
             Confirmar
@@ -512,12 +512,12 @@ function ApptRow({
           href={`https://wa.me/${appt.clienteCelular.replace(/[^0-9]/g, "")}`}
           target="_blank"
           rel="noopener"
-          className="rounded-md px-2 py-1 text-xs text-emerald-700 hover:bg-emerald-50"
+          className="rounded-md px-2 py-1 text-xs text-emerald-400 hover:bg-emerald-400/10"
         >
           WhatsApp
         </a>
       </div>
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
     </li>
   );
 }
@@ -539,8 +539,8 @@ function ActBtn({
       disabled={pending}
       className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
         primary
-          ? "bg-[#1c1a17] text-[#f4f1ea] hover:bg-[#9c5a33]"
-          : "border border-neutral-300 text-neutral-700 hover:bg-neutral-100"
+          ? "bg-[var(--btn-bg)] text-[var(--btn-ink)] hover:bg-[var(--btn-bg-hover)] hover:text-[var(--btn-ink-hover)]"
+          : "border border-[var(--field-line)] text-[var(--ink-2)] hover:bg-[var(--card-head-bg)]"
       }`}
     >
       {children}
@@ -567,12 +567,12 @@ function Modal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
+        className="max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl border border-[var(--card-line)] bg-[var(--card-bg)] p-5 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="staff-card__title">{titulo}</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700" aria-label="Cerrar">
+          <button onClick={onClose} className="text-[var(--ink-3)] hover:text-[var(--ink)]" aria-label="Cerrar">
             ✕
           </button>
         </div>
@@ -661,7 +661,7 @@ function CitaDialog({
             <select
               value={barberId}
               onChange={(e) => setBarberId(e.target.value)}
-              className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+              className="staff-input mt-1"
             >
               {barbers.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -675,7 +675,7 @@ function CitaDialog({
             <select
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
-              className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+              className="staff-input mt-1"
             >
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -700,12 +700,12 @@ function CitaDialog({
           <div>
             <Label>Hora</Label>
             {slots.length === 0 ? (
-              <p className="mt-1 text-sm text-neutral-500">No hay horas libres ese día.</p>
+              <p className="mt-1 text-sm text-[var(--ink-3)]">No hay horas libres ese día.</p>
             ) : (
               <select
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+                className="staff-input mt-1"
               >
                 <option value="">Elige una hora…</option>
                 {slots.map((s) => (
@@ -718,14 +718,14 @@ function CitaDialog({
           </div>
         )}
 
-        <hr className="border-neutral-200" />
-        <p className="text-xs font-medium text-neutral-500">Cliente</p>
+        <hr className="border-[var(--card-line)]" />
+        <p className="text-xs font-medium text-[var(--ink-3)]">Cliente</p>
         <div className="grid grid-cols-2 gap-2">
           <Input placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
           <Input placeholder="Apellido" value={apellido} onChange={(e) => setApellido(e.target.value)} />
         </div>
         <Input placeholder="Celular (+57…)" value={celular} onChange={(e) => setCelular(e.target.value)} />
-        <label className="flex items-start gap-2 text-xs text-neutral-600">
+        <label className="flex items-start gap-2 text-xs text-[var(--ink-2)]">
           <input
             type="checkbox"
             checked={acepta}
@@ -735,7 +735,7 @@ function CitaDialog({
           El cliente autoriza el tratamiento de sus datos (Ley 1581).
         </label>
 
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-rose-400">{error}</p>}
         <Button onClick={guardar} disabled={saving}>
           {saving ? "Guardando…" : "Crear cita"}
         </Button>
@@ -803,7 +803,7 @@ function BloqueoDialog({
           <select
             value={barberId}
             onChange={(e) => setBarberId(e.target.value)}
-            className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+            className="staff-input mt-1"
           >
             {barbers.map((b) => (
               <option key={b.id} value={b.id}>
@@ -826,7 +826,7 @@ function BloqueoDialog({
             <Input value={hasta} onChange={(e) => setHasta(e.target.value)} placeholder="14:00" className="mt-1" />
           </div>
         </div>
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-rose-400">{error}</p>}
         <div className="flex gap-2">
           <Button onClick={bloquear} disabled={saving} className="flex-1">
             Bloquear franja
@@ -876,7 +876,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
   return (
     <Modal titulo="Cerrar servicio" onClose={onClose}>
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-[var(--ink-2)]">
           {appt.clienteNombre} · {appt.servicioNombre} · {MONEY.format(appt.servicioPrecio)}
         </p>
 
@@ -884,7 +884,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
           <button
             onClick={() => setAsistio(true)}
             className={`flex-1 rounded-md border px-3 py-2 text-sm ${
-              asistio ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-neutral-300"
+              asistio ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-[var(--field-line)]"
             }`}
           >
             Asistió
@@ -892,7 +892,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
           <button
             onClick={() => setAsistio(false)}
             className={`flex-1 rounded-md border px-3 py-2 text-sm ${
-              !asistio ? "border-rose-500 bg-rose-50 text-rose-800" : "border-neutral-300"
+              !asistio ? "border-rose-500 bg-rose-50 text-rose-800" : "border-[var(--field-line)]"
             }`}
           >
             No llegó
@@ -901,7 +901,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
 
         {asistio && (
           <>
-            <label className="flex items-center gap-2 text-sm text-neutral-600">
+            <label className="flex items-center gap-2 text-sm text-[var(--ink-2)]">
               <input type="checkbox" checked={gratis} onChange={(e) => setGratis(e.target.checked)} />
               Servicio gratis (cumpleaños / fidelización)
             </label>
@@ -912,7 +912,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
                 <select
                   value={motivo}
                   onChange={(e) => setMotivo(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+                  className="staff-input mt-1"
                 >
                   <option value="FIDELIZACION">Fidelización</option>
                   <option value="CUMPLEANOS">Cumpleaños</option>
@@ -935,7 +935,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
                     <select
                       value={medio}
                       onChange={(e) => setMedio(e.target.value)}
-                      className="mt-1 h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm"
+                      className="staff-input mt-1"
                     >
                       {Object.entries(MEDIO_LABEL).map(([k, v]) => (
                         <option key={k} value={k}>
@@ -959,7 +959,7 @@ function CerrarDialog({ appt, onClose }: { appt: AgendaRowSer; onClose: () => vo
           </>
         )}
 
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-rose-400">{error}</p>}
         <Button onClick={cerrar} disabled={saving}>
           {saving ? "Guardando…" : "Guardar cierre"}
         </Button>

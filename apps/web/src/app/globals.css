@@ -9,9 +9,9 @@ body {
 }
 
 /* El área de equipo trae su propio fondo de marca (ver app/staff.css):
-   lienzo hueso en el panel, carbón en el login. Evita el destello claro. */
+   carbón en panel y login (dirección Oscuro). Evita el destello claro. */
 body:has(.staff-panel) {
-  background: #f4f1ea;
+  background: #16140f;
 }
 body:has(.staff-login) {
   background: #0c0b0a;

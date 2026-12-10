@@ -41,7 +41,7 @@ export default async function AgendaPage({
 
   if (!session.tenantId) {
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-[var(--ink-2)]">
         La agenda pertenece a cada barbería. Ingresa con un usuario de una barbería.
       </p>
     );
@@ -50,7 +50,7 @@ export default async function AgendaPage({
 
   const enabled = await getEnabledFeatures(prisma, tenantId);
   if (!enabled.has(FEATURES.AGENDA)) {
-    return <p className="text-sm text-neutral-500">El módulo de Agenda no está activo en tu plan.</p>;
+    return <p className="text-sm text-[var(--ink-2)]">El módulo de Agenda no está activo en tu plan.</p>;
   }
 
   const tenant = await prisma.tenant.findUnique({
