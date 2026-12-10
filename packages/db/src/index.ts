@@ -45,6 +45,9 @@ export * from "./report-schedules";
 // Plataforma (§2): gestión de barberías (tenants), plan/suscripción y módulos por el SUPERADMIN.
 export * from "./platform";
 
+// Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
+export * from "./tenant-config";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;

@@ -1,9 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { publicConfigDefaults } from "@barberia/core";
 import dotenv from "dotenv";
 
-import { createPrismaClient } from "../src/index";
+import { createPrismaClient, Prisma } from "../src/index";
 
 // El seed de Prisma 7 corre como un comando aparte: carga el .env de la raíz nosotros mismos.
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,22 +22,61 @@ const TENANT_ID = "tenant_demo";
 const H_INICIO = 9 * 60; // 09:00 en minutos desde medianoche (hora local de la barbería)
 const H_FIN = 19 * 60; // 19:00
 
-type ServicioSeed = { id: string; nombre: string; duracionMin: number; precio: string };
+type ServicioSeed = {
+  id: string;
+  nombre: string;
+  duracionMin: number;
+  precio: string;
+  descripcionCorta: string;
+  imagenUrl: string;
+};
 const SERVICIOS: ServicioSeed[] = [
-  { id: "svc_demo_corte", nombre: "Corte", duracionMin: 30, precio: "25000" },
-  { id: "svc_demo_barba", nombre: "Barba", duracionMin: 20, precio: "18000" },
-  { id: "svc_demo_corte_barba", nombre: "Corte + Barba", duracionMin: 45, precio: "38000" },
-  { id: "svc_demo_mascarilla", nombre: "Mascarilla", duracionMin: 15, precio: "15000" },
+  { id: "svc_demo_corte", nombre: "Corte", duracionMin: 30, precio: "25000", descripcionCorta: "tijera y máquina", imagenUrl: "/images/servicio-corte.jpg" },
+  { id: "svc_demo_barba", nombre: "Barba", duracionMin: 20, precio: "18000", descripcionCorta: "navaja y perfilado", imagenUrl: "/images/servicio-barba.jpg" },
+  { id: "svc_demo_corte_barba", nombre: "Corte + Barba", duracionMin: 45, precio: "38000", descripcionCorta: "el ritual completo", imagenUrl: "/images/servicio-afeitado.jpg" },
+  { id: "svc_demo_mascarilla", nombre: "Mascarilla", duracionMin: 15, precio: "15000", descripcionCorta: "limpieza facial", imagenUrl: "/images/servicio-facial.jpg" },
 ];
 
-type BarberoSeed = { id: string; nombre: string; comisionPct: string; turnosVariables: boolean };
+type BarberoSeed = {
+  id: string;
+  nombre: string;
+  comisionPct: string;
+  turnosVariables: boolean;
+  rolPublico: string;
+  foto: string | null;
+};
 const BARBEROS: BarberoSeed[] = [
-  { id: "barb_demo_1", nombre: "Carlos Mena", comisionPct: "50", turnosVariables: false },
-  { id: "barb_demo_2", nombre: "Julián Rivas", comisionPct: "50", turnosVariables: false },
-  { id: "barb_demo_3", nombre: "Andrés Soto", comisionPct: "45", turnosVariables: false },
-  { id: "barb_demo_4", nombre: "Miguel Daza", comisionPct: "45", turnosVariables: false },
-  { id: "barb_demo_5", nombre: "Diego Luna", comisionPct: "55", turnosVariables: true },
+  { id: "barb_demo_1", nombre: "Carlos Mena", comisionPct: "50", turnosVariables: false, rolPublico: "Fades y diseños", foto: "/images/barbero-01.jpg" },
+  { id: "barb_demo_2", nombre: "Julián Rivas", comisionPct: "50", turnosVariables: false, rolPublico: "Barba y navaja", foto: "/images/barbero-02.jpg" },
+  { id: "barb_demo_3", nombre: "Andrés Soto", comisionPct: "45", turnosVariables: false, rolPublico: "Clásicos", foto: "/images/barbero-03.jpg" },
+  { id: "barb_demo_4", nombre: "Miguel Daza", comisionPct: "45", turnosVariables: false, rolPublico: "Texturizados", foto: "/images/barbero-04.jpg" },
+  { id: "barb_demo_5", nombre: "Diego Luna", comisionPct: "55", turnosVariables: true, rolPublico: "Turnos variables", foto: null },
 ];
+
+// Marca y contenido público de la demo (white-label, MT-2): parte de los defaults del vertical
+// "barbería" y sobrescribe con el contenido real de la demo, para que el sitio público (MT-3) lo
+// lea desde datos y no desde código.
+const DEMO_BASE = publicConfigDefaults("barberia", "Barbería Demo Towers");
+const DEMO_CONFIG = {
+  vertical: "barberia",
+  branding: DEMO_BASE.branding,
+  site: {
+    ...DEMO_BASE.site,
+    heroSubtitle:
+      "Fades de precisión, barba a navaja y ritual de toalla caliente en un espacio de concreto, acero y luz baja. Se reserva en un minuto.",
+    aboutText: "Concreto, acero y calma. Un espacio pensado para desconectar mientras te ponen a punto.",
+    addressLine: "Cra. 13 #85-32, Chapinero",
+    phoneE164: "573000000000",
+    heroImageDesktop: "/images/hero-16x9.jpg",
+    heroImageMobile: "/images/hero-9x16.jpg",
+    ogImageUrl: "/images/fachada.jpg",
+    galleryImages: [
+      "/images/interior-01.jpg",
+      "/images/servicio-corte.jpg",
+      "/images/producto-flatlay.jpg",
+    ],
+  },
+};
 
 const NOMBRES = [
   "Juan",
@@ -87,8 +127,8 @@ async function main(): Promise<void> {
   // 1) Tenant demo (plan Premium) + suscripción activa.
   const tenant = await prisma.tenant.upsert({
     where: { id: TENANT_ID },
-    // Re-seed deja la demo servible (restablece el corte duro si se apagó al probar).
-    update: { activo: true },
+    // Re-seed deja la demo servible (restablece el corte duro si se apagó al probar) y refresca marca.
+    update: { activo: true, configuracion: DEMO_CONFIG as unknown as Prisma.InputJsonValue },
     create: {
       id: TENANT_ID,
       nombre: "Barbería Demo Towers",
@@ -96,6 +136,7 @@ async function main(): Promise<void> {
       dominio: "demo.localhost",
       plan: "PREMIUM",
       activo: true,
+      configuracion: DEMO_CONFIG as unknown as Prisma.InputJsonValue,
       googleReviewUrl: "https://g.page/r/demo/review",
     },
   });
@@ -117,13 +158,21 @@ async function main(): Promise<void> {
   for (const s of SERVICIOS) {
     await prisma.service.upsert({
       where: { id: s.id },
-      update: { nombre: s.nombre, duracionMin: s.duracionMin, precio: s.precio },
+      update: {
+        nombre: s.nombre,
+        duracionMin: s.duracionMin,
+        precio: s.precio,
+        descripcionCorta: s.descripcionCorta,
+        imagenUrl: s.imagenUrl,
+      },
       create: {
         id: s.id,
         tenantId: tenant.id,
         nombre: s.nombre,
         duracionMin: s.duracionMin,
         precio: s.precio,
+        descripcionCorta: s.descripcionCorta,
+        imagenUrl: s.imagenUrl,
       },
     });
   }
@@ -132,13 +181,21 @@ async function main(): Promise<void> {
   for (const b of BARBEROS) {
     await prisma.barber.upsert({
       where: { id: b.id },
-      update: { nombre: b.nombre, comisionPct: b.comisionPct, turnosVariables: b.turnosVariables },
+      update: {
+        nombre: b.nombre,
+        comisionPct: b.comisionPct,
+        turnosVariables: b.turnosVariables,
+        rolPublico: b.rolPublico,
+        foto: b.foto,
+      },
       create: {
         id: b.id,
         tenantId: tenant.id,
         nombre: b.nombre,
         comisionPct: b.comisionPct,
         turnosVariables: b.turnosVariables,
+        rolPublico: b.rolPublico,
+        foto: b.foto,
       },
     });
 

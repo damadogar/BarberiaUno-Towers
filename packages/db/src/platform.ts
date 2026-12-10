@@ -10,14 +10,18 @@
 import {
   FEATURES,
   PLAN_FEATURES,
+  catalogDefaults,
   isFeature,
+  isVertical,
+  publicConfigDefaults,
   resolveFeatures,
   type Feature,
   type PlanId,
   type SubscriptionStatusId,
+  type Vertical,
 } from "@barberia/core";
 
-import type { PrismaClient } from "../generated/client/index.js";
+import { Prisma, type PrismaClient } from "../generated/client/index.js";
 
 export class PlatformError extends Error {
   constructor(message: string) {
@@ -27,6 +31,12 @@ export class PlatformError extends Error {
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Slugs que no pueden ser de un tenant (colisionan con subdominios de plataforma/infra). */
+const RESERVED_SLUGS = new Set([
+  "www", "app", "api", "admin", "panel", "login", "status", "static", "assets", "cdn", "mail",
+  "ftp", "root", "help", "support", "docs", "blog", "dev", "staging", "test", "demo-plataforma",
+]);
 
 export interface TenantListRow {
   id: string;
@@ -155,16 +165,27 @@ export interface CreateTenantInput {
   valorMensual: number;
   diaCorte: number;
   zonaHoraria?: string;
+  /** Vertical del negocio: define la plantilla base (marca, textos y catálogo de ejemplo). */
+  vertical?: Vertical;
 }
 
+/**
+ * Crea una barbería/peluquería nueva con su **plantilla base para parametrizar**: suscripción activa,
+ * marca y contenido por defecto del vertical, y un catálogo de ejemplo (servicios + profesionales
+ * con horario) que el administrador luego edita o reemplaza.
+ */
 export async function createTenant(base: PrismaClient, input: CreateTenantInput): Promise<string> {
   const nombre = input.nombre.trim();
   const slug = input.slug.trim().toLowerCase();
+  const vertical: Vertical = input.vertical && isVertical(input.vertical) ? input.vertical : "barberia";
   if (nombre.length < 2) throw new PlatformError("El nombre de la barbería es obligatorio.");
   if (!SLUG.test(slug)) {
     throw new PlatformError(
       "El identificador (slug) debe ser minúsculas, números y guiones, p. ej. barberia-centro.",
     );
+  }
+  if (RESERVED_SLUGS.has(slug)) {
+    throw new PlatformError(`El identificador "${slug}" está reservado; elige otro.`);
   }
   if (input.diaCorte < 1 || input.diaCorte > 28) {
     throw new PlatformError("El día de corte debe estar entre 1 y 28.");
@@ -174,12 +195,17 @@ export async function createTenant(base: PrismaClient, input: CreateTenantInput)
   const existe = await base.tenant.findUnique({ where: { slug }, select: { id: true } });
   if (existe) throw new PlatformError(`Ya existe una barbería con el identificador "${slug}".`);
 
+  const cfg = publicConfigDefaults(vertical, nombre);
+  const catalogo = catalogDefaults(vertical);
+
   return base.$transaction(async (tx) => {
     const tenant = await tx.tenant.create({
       data: {
         nombre,
         slug,
         plan: input.plan,
+        activo: true,
+        configuracion: { vertical, branding: cfg.branding, site: cfg.site } as unknown as Prisma.InputJsonValue,
         ...(input.zonaHoraria ? { zonaHoraria: input.zonaHoraria } : {}),
       },
       select: { id: true },
@@ -193,6 +219,49 @@ export async function createTenant(base: PrismaClient, input: CreateTenantInput)
         estado: "ACTIVA",
       },
     });
+
+    // Plantilla base: catálogo de ejemplo (servicios + profesionales con horario), editable.
+    const serviceIds: string[] = [];
+    for (const s of catalogo.services) {
+      const svc = await tx.service.create({
+        data: {
+          tenantId: tenant.id,
+          nombre: s.nombre,
+          duracionMin: s.duracionMin,
+          precio: s.precio,
+          descripcionCorta: s.descripcionCorta,
+        },
+        select: { id: true },
+      });
+      serviceIds.push(svc.id);
+    }
+    for (const st of catalogo.staff) {
+      const barber = await tx.barber.create({
+        data: {
+          tenantId: tenant.id,
+          nombre: st.nombre,
+          rolPublico: st.rolPublico,
+          comisionPct: st.comisionPct,
+        },
+        select: { id: true },
+      });
+      for (const serviceId of serviceIds) {
+        await tx.barberService.create({
+          data: { tenantId: tenant.id, barberId: barber.id, serviceId },
+        });
+      }
+      for (const dia of catalogo.horario.dias) {
+        await tx.barberSchedule.create({
+          data: {
+            tenantId: tenant.id,
+            barberId: barber.id,
+            diaSemana: dia,
+            horaInicio: catalogo.horario.horaInicioMin,
+            horaFin: catalogo.horario.horaFinMin,
+          },
+        });
+      }
+    }
     return tenant.id;
   });
 }
