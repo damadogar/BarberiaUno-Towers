@@ -31,6 +31,12 @@ export const NAV_ITEMS: NavItem[] = [
     feature: FEATURES.STATISTICS,
     roles: ADMINS,
   },
+  {
+    label: "Reportes programados",
+    href: "/panel/reportes-programados",
+    feature: FEATURES.SCHEDULED_REPORTS,
+    roles: ADMINS,
+  },
   { label: "Asesor de estilo", href: "/panel/estilo", feature: FEATURES.STYLE_ADVISOR, roles: ALL },
 ];
 

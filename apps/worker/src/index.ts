@@ -1,6 +1,6 @@
 import { PgBoss } from "pg-boss";
 
-import { createPrismaClient, processDueReminders } from "@barberia/db";
+import { createPrismaClient, generateScheduledReports, processDueReminders } from "@barberia/db";
 import { createIntegrations } from "@barberia/integrations";
 import { JOB_NAMES, type TestEchoPayload } from "@barberia/jobs";
 
@@ -59,6 +59,24 @@ async function main(): Promise<void> {
   await boss.schedule(JOB_NAMES.SEND_REMINDERS, "*/15 * * * *");
   // Una corrida inmediata al arrancar (útil en desarrollo).
   await boss.send(JOB_NAMES.SEND_REMINDERS, {});
+
+  // --- Reportes programados (una vez al día; ~07:00 en Bogotá = 12:00 UTC) ---
+  await boss.createQueue(JOB_NAMES.SEND_SCHEDULED_REPORTS);
+  await boss.work(JOB_NAMES.SEND_SCHEDULED_REPORTS, async () => {
+    try {
+      const r = await generateScheduledReports({ base: prisma, mail: integrations.mail });
+      if (r.due > 0) {
+        console.log(
+          `[worker] reportes programados: ${r.sent} enviados, ${r.failed} fallidos, ${r.skipped} omitidos (de ${r.due} programados hoy)`,
+        );
+      }
+    } catch (error) {
+      console.error("[worker] error generando reportes programados:", error);
+      throw error;
+    }
+  });
+  // Nota: NO se corre al arranque (evita duplicar el envío diario si el worker reinicia).
+  await boss.schedule(JOB_NAMES.SEND_SCHEDULED_REPORTS, "0 12 * * *");
 
   // Encola un echo de arranque para verificar el procesamiento de extremo a extremo.
   await boss.send(JOB_NAMES.TEST_ECHO, {

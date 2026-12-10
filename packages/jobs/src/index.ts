@@ -9,6 +9,8 @@ export const JOB_NAMES = {
   TEST_CRON: "test.cron",
   /** Cron de recordatorios de cita (§6 / §8.5): barre citas próximas y envía por WhatsApp. */
   SEND_REMINDERS: "reminders.send",
+  /** Cron diario de reportes programados (§6.6): genera y entrega por correo a los admins. */
+  SEND_SCHEDULED_REPORTS: "reports.scheduled",
 } as const;
 
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];

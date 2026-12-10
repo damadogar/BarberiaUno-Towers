@@ -39,6 +39,9 @@ export * from "./stats";
 // Recordatorios automáticos de cita (§6 / §8.5): barrido por el worker + envío por MessagingProvider.
 export * from "./reminders";
 
+// Reportes programados (§6.6): CRUD por admin + generación/entrega por el worker (correo).
+export * from "./report-schedules";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;
