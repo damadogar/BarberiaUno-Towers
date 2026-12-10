@@ -357,6 +357,12 @@ importers:
       '@barberia/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@barberia/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@barberia/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       '@barberia/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs

@@ -1,16 +1,21 @@
 import { PgBoss } from "pg-boss";
 
+import { createPrismaClient, processDueReminders } from "@barberia/db";
+import { createIntegrations } from "@barberia/integrations";
 import { JOB_NAMES, type TestEchoPayload } from "@barberia/jobs";
 
 import { env } from "./env.js";
 
 /**
  * Punto de entrada del worker (§8): arranca pg-boss sobre el mismo PostgreSQL,
- * registra un trabajo de prueba y una tarea cron de prueba (E0.2).
- * Las colas reales (recordatorios, calificación, cumpleaños, etc.) se añaden en etapas siguientes.
+ * registra el trabajo de prueba de la Etapa 0 y el cron de **recordatorios de cita** (§6/§8.5).
+ * Las demás colas reales (calificación, cumpleaños, reportes programados) se añaden en etapas siguientes.
  */
 async function main(): Promise<void> {
   const boss = new PgBoss(env.DATABASE_URL);
+  // Cliente BASE (plataforma) e integraciones: en desarrollo, mensajería simulada.
+  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+  const integrations = createIntegrations();
 
   boss.on("error", (error) => {
     console.error("[worker] error de pg-boss:", error);
@@ -36,6 +41,25 @@ async function main(): Promise<void> {
   });
   await boss.schedule(JOB_NAMES.TEST_CRON, "* * * * *");
 
+  // --- Recordatorios de cita (cada 15 min) ---
+  await boss.createQueue(JOB_NAMES.SEND_REMINDERS);
+  await boss.work(JOB_NAMES.SEND_REMINDERS, async () => {
+    try {
+      const r = await processDueReminders({ base: prisma, messenger: integrations.messaging });
+      if (r.due > 0 || r.failed > 0) {
+        console.log(
+          `[worker] recordatorios: ${r.sent} enviados, ${r.failed} fallidos, ${r.skipped} omitidos (de ${r.due} en ventana)`,
+        );
+      }
+    } catch (error) {
+      console.error("[worker] error procesando recordatorios:", error);
+      throw error; // deja que pg-boss registre el fallo del trabajo
+    }
+  });
+  await boss.schedule(JOB_NAMES.SEND_REMINDERS, "*/15 * * * *");
+  // Una corrida inmediata al arrancar (útil en desarrollo).
+  await boss.send(JOB_NAMES.SEND_REMINDERS, {});
+
   // Encola un echo de arranque para verificar el procesamiento de extremo a extremo.
   await boss.send(JOB_NAMES.TEST_ECHO, {
     message: "hola desde el arranque del worker",
@@ -46,6 +70,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`[worker] recibido ${signal}, deteniendo pg-boss...`);
     await boss.stop();
+    await prisma.$disconnect();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown("SIGINT"));
