@@ -1,12 +1,21 @@
 "use server";
 
-import type { PlanId, SubscriptionStatusId } from "@barberia/core";
+import type {
+  PlanId,
+  SubscriptionStatusId,
+  TenantBranding,
+  TenantSiteContent,
+  Vertical,
+} from "@barberia/core";
 import {
   createTenant,
   PlatformError,
   setTenantActivo,
   setTenantFeatureOverride,
+  TenantConfigError,
   updateTenantBasics,
+  updateTenantBranding,
+  updateTenantSiteContent,
   updateTenantSubscription,
 } from "@barberia/db";
 import { revalidatePath } from "next/cache";
@@ -26,7 +35,9 @@ async function requireSuperadmin() {
 }
 
 function fail(e: unknown): { ok: false; error: string } {
-  if (e instanceof PlatformError) return { ok: false, error: e.message };
+  if (e instanceof PlatformError || e instanceof TenantConfigError) {
+    return { ok: false, error: e.message };
+  }
   throw e;
 }
 
@@ -36,6 +47,7 @@ export async function createTenantAction(input: {
   plan: PlanId;
   valorMensual: number;
   diaCorte: number;
+  vertical: Vertical;
 }): Promise<CreateResult> {
   if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
   try {
@@ -90,6 +102,34 @@ export async function setTenantActivoAction(
   try {
     await setTenantActivo(prisma, tenantId, activo);
     revalidatePath(LIST_PATH);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function updateTenantBrandingAction(
+  tenantId: string,
+  branding: Partial<TenantBranding>,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await updateTenantBranding(prisma, tenantId, branding);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function updateTenantSiteAction(
+  tenantId: string,
+  site: Partial<TenantSiteContent>,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await updateTenantSiteContent(prisma, tenantId, site);
     revalidatePath(`${LIST_PATH}/${tenantId}`);
     return { ok: true };
   } catch (e) {

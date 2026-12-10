@@ -8,6 +8,7 @@ import {
   type PlanId,
   type SubscriptionStatusId,
 } from "@barberia/core";
+import type { TenantBranding, TenantPublicConfig, TenantSiteContent } from "@barberia/core";
 import type { TenantDetail, TenantFeatureState } from "@barberia/db";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,9 +20,12 @@ import {
   setTenantActivoAction,
   setTenantFeatureOverrideAction,
   updateTenantBasicsAction,
+  updateTenantBrandingAction,
+  updateTenantSiteAction,
   updateTenantSubscriptionAction,
 } from "../../actions";
 import { ESTADO_LABEL, EstadoBadge, PLAN_LABEL } from "../../_components/BarberiasPanel";
+import { TenantConfigForm } from "../../../_components/TenantConfigForm";
 
 const FEATURE_LABEL: Record<Feature, string> = {
   [FEATURES.WHATSAPP_AGENT]: "Agente de WhatsApp",
@@ -44,7 +48,15 @@ const cop = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 0,
 });
 
-export function TenantConfig({ detail }: { detail: TenantDetail }) {
+export function TenantConfig({
+  detail,
+  config,
+}: {
+  detail: TenantDetail;
+  config: TenantPublicConfig;
+}) {
+  const saveBranding = (b: Partial<TenantBranding>) => updateTenantBrandingAction(detail.id, b);
+  const saveSite = (s: Partial<TenantSiteContent>) => updateTenantSiteAction(detail.id, s);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -71,6 +83,7 @@ export function TenantConfig({ detail }: { detail: TenantDetail }) {
       <SuscripcionCard detail={detail} />
       <ModulosCard detail={detail} />
       <DatosCard detail={detail} />
+      <TenantConfigForm config={config} saveBranding={saveBranding} saveSite={saveSite} />
     </div>
   );
 }

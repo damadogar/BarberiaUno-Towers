@@ -1,6 +1,12 @@
 "use client";
 
-import { PLAN_IDS, type PlanId, type SubscriptionStatusId } from "@barberia/core";
+import {
+  PLAN_IDS,
+  VERTICALS,
+  type PlanId,
+  type SubscriptionStatusId,
+  type Vertical,
+} from "@barberia/core";
 import type { TenantListRow } from "@barberia/db";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +20,11 @@ export const PLAN_LABEL: Record<PlanId, string> = {
   BASICO: "Básico",
   PRO: "Pro",
   PREMIUM: "Premium",
+};
+
+export const VERTICAL_LABEL: Record<Vertical, string> = {
+  barberia: "Barbería",
+  peluqueria: "Peluquería",
 };
 
 export const ESTADO_LABEL: Record<SubscriptionStatusId, string> = {
@@ -67,6 +78,7 @@ function NuevaBarberiaCard() {
   const [slug, setSlug] = useState("");
   const [slugTocado, setSlugTocado] = useState(false);
   const [plan, setPlan] = useState<PlanId>("PRO");
+  const [vertical, setVertical] = useState<Vertical>("barberia");
   const [valorMensual, setValorMensual] = useState("80000");
   const [diaCorte, setDiaCorte] = useState("1");
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +93,7 @@ function NuevaBarberiaCard() {
         nombre,
         slug: slugEfectivo,
         plan,
+        vertical,
         valorMensual: Number(valorMensual) || 0,
         diaCorte: Number(diaCorte) || 1,
       });
@@ -114,6 +127,20 @@ function NuevaBarberiaCard() {
               }}
               placeholder="barberia-centro"
             />
+          </label>
+          <label className="staff-field" style={{ minWidth: 140 }}>
+            <span className="staff-label">Tipo de negocio</span>
+            <select
+              className="staff-input"
+              value={vertical}
+              onChange={(e) => setVertical(e.target.value as Vertical)}
+            >
+              {VERTICALS.map((v) => (
+                <option key={v} value={v}>
+                  {VERTICAL_LABEL[v]}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="staff-field" style={{ minWidth: 140 }}>
             <span className="staff-label">Plan</span>
@@ -154,8 +181,9 @@ function NuevaBarberiaCard() {
           {error && <span style={{ color: "var(--vino)", fontSize: 13 }}>{error}</span>}
         </div>
         <p className="staff-muted" style={{ marginTop: 12, fontSize: 12 }}>
-          Se crea con suscripción activa. Para que alguien pueda entrar a administrarla, crea luego su
-          usuario ADMIN (login del personal).
+          Se crea con suscripción activa y una plantilla base según el tipo de negocio: marca,
+          textos y un catálogo de ejemplo (servicios y profesionales) listos para editar. Para que
+          alguien pueda entrar a administrarla, crea luego su usuario ADMIN (login del personal).
         </p>
       </CardContent>
     </Card>

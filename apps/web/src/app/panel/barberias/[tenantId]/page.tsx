@@ -1,4 +1,4 @@
-import { getTenantDetail } from "@barberia/db";
+import { getTenantDetail, getTenantPublicConfig } from "@barberia/db";
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
@@ -20,8 +20,11 @@ export default async function BarberiaDetailPage({
   }
 
   const { tenantId } = await params;
-  const detail = await getTenantDetail(prisma, tenantId);
-  if (!detail) {
+  const [detail, config] = await Promise.all([
+    getTenantDetail(prisma, tenantId),
+    getTenantPublicConfig(prisma, tenantId),
+  ]);
+  if (!detail || !config) {
     return (
       <div className="flex flex-col gap-4">
         <p className="staff-empty">No se encontró la barbería.</p>
@@ -32,5 +35,5 @@ export default async function BarberiaDetailPage({
     );
   }
 
-  return <TenantConfig detail={detail} />;
+  return <TenantConfig detail={detail} config={config} />;
 }
