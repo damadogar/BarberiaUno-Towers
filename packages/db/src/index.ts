@@ -30,6 +30,9 @@ export * from "./customers-panel";
 // Fidelización: config por barbería (corte gratis / cumpleaños), estado del cliente y cumpleaños (§6.4).
 export * from "./loyalty";
 
+// Reportes (§6.5) y ranking mensual (§6.3): ingresos, comisiones, producción, clientes, calidad.
+export * from "./reports";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;
