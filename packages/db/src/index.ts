@@ -33,6 +33,9 @@ export * from "./loyalty";
 // Reportes (§6.5) y ranking mensual (§6.3): ingresos, comisiones, producción, clientes, calidad.
 export * from "./reports";
 
+// Estadísticas (§6.7): tablero con indicadores, series, barras y tablas (comparación opcional).
+export * from "./stats";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;

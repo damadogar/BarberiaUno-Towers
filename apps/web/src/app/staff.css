@@ -437,6 +437,9 @@
 }
 .staff-switch[data-on="true"] {
   color: var(--ink);
+  border-color: var(--acero);
+  background: rgba(var(--acero-rgb), 0.1);
+  font-weight: 600;
 }
 
 /* ===== Tarjeta de dato (métrica compacta, números legibles con tabular-nums) ===== */
