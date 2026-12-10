@@ -7,14 +7,18 @@ export interface NavItem {
   feature?: Feature;
   /** Roles que lo ven; por defecto, todos los del personal. */
   roles?: StaffRole[];
+  /** Ítem de PLATAFORMA (red): solo lo ve el SUPERADMIN; el resto del personal nunca. */
+  platform?: boolean;
 }
 
 const ALL: StaffRole[] = [...STAFF_ROLES];
 const ADMINS: StaffRole[] = ["SUPERADMIN", "ADMIN"];
+const SUPER: StaffRole[] = ["SUPERADMIN"];
 
 /** Navegación del panel. El gating real combina feature habilitada + rol permitido. */
 export const NAV_ITEMS: NavItem[] = [
   { label: "Resumen", href: "/panel", roles: ALL },
+  { label: "Barberías", href: "/panel/barberias", roles: SUPER, platform: true },
   { label: "Agenda", href: "/panel/agenda", feature: FEATURES.AGENDA, roles: ALL },
   { label: "Barberos", href: "/panel/barberos", roles: ADMINS },
   { label: "Clientes", href: "/panel/clientes", feature: FEATURES.AGENDA, roles: ALL },
@@ -40,9 +44,19 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Asesor de estilo", href: "/panel/estilo", feature: FEATURES.STYLE_ADVISOR, roles: ALL },
 ];
 
-/** Filtra la navegación por rol y por módulos habilitados del tenant. */
+/**
+ * Filtra la navegación por rol y por módulos habilitados del tenant. El SUPERADMIN (dueño de la red)
+ * ve el Resumen y los ítems de PLATAFORMA; el resto del personal ve los ítems del tenant (nunca los
+ * de plataforma).
+ */
 export function visibleNav(role: StaffRole, enabled: ReadonlySet<Feature>): NavItem[] {
+  const isSuper = role === "SUPERADMIN";
   return NAV_ITEMS.filter((item) => {
+    if (isSuper) {
+      if (!item.platform && item.href !== "/panel") return false;
+    } else if (item.platform) {
+      return false;
+    }
     const roleOk = !item.roles || item.roles.includes(role);
     const featureOk = !item.feature || enabled.has(item.feature);
     return roleOk && featureOk;

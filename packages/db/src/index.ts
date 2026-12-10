@@ -42,6 +42,9 @@ export * from "./reminders";
 // Reportes programados (§6.6): CRUD por admin + generación/entrega por el worker (correo).
 export * from "./report-schedules";
 
+// Plataforma (§2): gestión de barberías (tenants), plan/suscripción y módulos por el SUPERADMIN.
+export * from "./platform";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;

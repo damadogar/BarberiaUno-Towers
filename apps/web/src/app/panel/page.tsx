@@ -1,5 +1,6 @@
 import { FEATURES, type Feature } from "@barberia/core";
-import { getDashboard, getEnabledFeatures, withTenant } from "@barberia/db";
+import { getDashboard, getEnabledFeatures, listTenants, withTenant } from "@barberia/db";
+import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { getPanelSession } from "@/lib/session";
@@ -39,14 +40,25 @@ export default async function PanelHome() {
 
   // Vista de plataforma para el SUPERADMIN sin tenant.
   if (!session.tenantId) {
-    const totalTenants = await prisma.tenant.count();
+    const tenants = await listTenants(prisma);
+    const activas = tenants.filter((t) => t.estadoSuscripcion === "ACTIVA").length;
+    const enMora = tenants.filter((t) => t.estadoSuscripcion === "EN_MORA").length;
+    const suspendidas = tenants.filter((t) => t.estadoSuscripcion === "SUSPENDIDA").length;
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="staff-title" style={{ margin: 0 }}>
-          Plataforma
-        </h1>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Stat label="Barberías registradas" value={String(totalTenants)} />
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="staff-title" style={{ margin: 0 }}>
+            Plataforma
+          </h1>
+          <Link className="staff-link" href="/panel/barberias">
+            Gestionar barberías →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Stat label="Barberías" value={String(tenants.length)} hint="en la red" />
+          <Stat label="Activas" value={String(activas)} />
+          <Stat label="En mora" value={String(enMora)} />
+          <Stat label="Suspendidas" value={String(suspendidas)} />
         </div>
       </div>
     );
