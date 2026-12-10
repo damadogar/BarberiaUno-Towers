@@ -16,6 +16,7 @@ import { useState, useTransition } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui";
 
 import {
+  setTenantActivoAction,
   setTenantFeatureOverrideAction,
   updateTenantBasicsAction,
   updateTenantSubscriptionAction,
@@ -58,9 +59,15 @@ export function TenantConfig({ detail }: { detail: TenantDetail }) {
         </div>
         <p className="staff-muted" style={{ fontSize: 13 }}>
           {detail.slug}
+          {!detail.activo && (
+            <span className="staff-chip" style={{ color: "var(--vino)", marginLeft: 10 }}>
+              Barbería apagada
+            </span>
+          )}
         </p>
       </div>
 
+      <EstadoBarberiaCard detail={detail} />
       <SuscripcionCard detail={detail} />
       <ModulosCard detail={detail} />
       <DatosCard detail={detail} />
@@ -72,6 +79,54 @@ function Saved({ msg }: { msg: { ok: boolean; text: string } | null }) {
   if (!msg) return null;
   return (
     <span style={{ fontSize: 13, color: msg.ok ? "#3f9d6b" : "var(--vino)" }}>{msg.text}</span>
+  );
+}
+
+function EstadoBarberiaCard({ detail }: { detail: TenantDetail }) {
+  const router = useRouter();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+
+  function cambiar(activo: boolean) {
+    setMsg(null);
+    start(async () => {
+      const r = await setTenantActivoAction(detail.id, activo);
+      if (r.ok) {
+        setMsg({ ok: true, text: activo ? "Barbería activada." : "Barbería apagada." });
+        router.refresh();
+      } else setMsg({ ok: false, text: r.error });
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Estado de la barbería</CardTitle>
+        <span className="staff-chip" style={{ color: detail.activo ? "#3f9d6b" : "var(--vino)" }}>
+          {detail.activo ? "Activa" : "Apagada"}
+        </span>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="staff-switch"
+            data-on={detail.activo ? "true" : "false"}
+            aria-pressed={detail.activo}
+            disabled={pending}
+            onClick={() => cambiar(!detail.activo)}
+          >
+            <span className="staff-switch__dot" />
+          </button>
+          <span className="staff-muted" style={{ maxWidth: 520, fontSize: 13 }}>
+            Corte duro de plataforma. Si se apaga, el sitio público y las reservas de esta barbería
+            dejan de responder (página “no disponible”), pero <strong>se conservan todos los datos</strong>.
+            No depende de la suscripción.
+          </span>
+          <Saved msg={msg} />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

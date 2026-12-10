@@ -1,7 +1,7 @@
 import { requestPhoneVerification } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { gateReservas } from "@/lib/reservas-guard";
 import { exposeDevCode, getVerificationSender } from "@/lib/verification-sender";
 
 interface Body {
@@ -12,10 +12,11 @@ interface Body {
 // POST /api/reservas/verificacion — genera y envía un código al celular (dev: va al log del servidor).
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Body;
-  const tenant = await resolveRequestTenant(body.tenant);
-  if (!tenant) {
-    return Response.json({ error: "Barbería no encontrada." }, { status: 404 });
+  const gate = await gateReservas(body.tenant);
+  if (!gate.tenant) {
+    return gate.response;
   }
+  const tenant = gate.tenant;
   if (!body.celular) {
     return Response.json({ error: "Falta el celular." }, { status: 400 });
   }

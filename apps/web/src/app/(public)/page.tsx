@@ -1,9 +1,10 @@
-import { getBookingCatalog } from "@barberia/db";
+import { FEATURES } from "@barberia/core";
+import { getBookingCatalog, isFeatureEnabledForTenant } from "@barberia/db";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { resolveServableRequestTenant } from "@/lib/tenant";
 
 import ReservaWizard, { type WizardBarber, type WizardService } from "./_components/ReservaWizard";
 
@@ -55,9 +56,12 @@ function iniciales(nombre: string): string {
 }
 
 export default async function PublicHome() {
-  const tenant = await resolveRequestTenant("barberia-demo");
+  const tenant = await resolveServableRequestTenant(process.env.DEV_TENANT_SLUG);
   if (!tenant) notFound();
   const catalog = await getBookingCatalog(prisma, tenant.id);
+  // La reserva en línea depende del módulo AGENDA (se apaga, p. ej., si la suscripción está
+  // suspendida). El sitio informativo se muestra igual; solo cambia la sección de reserva.
+  const reservaActiva = await isFeatureEnabledForTenant(prisma, tenant.id, FEATURES.AGENDA);
 
   const services: WizardService[] = catalog.services.map((s) => ({
     id: s.id,
@@ -321,13 +325,30 @@ export default async function PublicHome() {
               <h2>Aparta tu cita</h2>
             </div>
 
-            <ReservaWizard
-              tenantSlug={tenant.slug}
-              zonaHoraria={tenant.zonaHoraria}
-              services={services}
-              barbers={barbers}
-              whatsapp={WHATSAPP}
-            />
+            {reservaActiva ? (
+              <ReservaWizard
+                tenantSlug={tenant.slug}
+                zonaHoraria={tenant.zonaHoraria}
+                services={services}
+                barbers={barbers}
+                whatsapp={WHATSAPP}
+              />
+            ) : (
+              <div className="reserva-off reveal">
+                <p>
+                  La reserva en línea no está disponible por ahora. Escríbenos por WhatsApp y con
+                  gusto agendamos tu cita.
+                </p>
+                <a
+                  href={`https://wa.me/${WHATSAPP}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                >
+                  Escribir por WhatsApp
+                </a>
+              </div>
+            )}
           </div>
         </section>
 

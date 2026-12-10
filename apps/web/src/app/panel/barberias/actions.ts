@@ -4,6 +4,7 @@ import type { PlanId, SubscriptionStatusId } from "@barberia/core";
 import {
   createTenant,
   PlatformError,
+  setTenantActivo,
   setTenantFeatureOverride,
   updateTenantBasics,
   updateTenantSubscription,
@@ -73,6 +74,21 @@ export async function updateTenantSubscriptionAction(
   if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
   try {
     await updateTenantSubscription(prisma, tenantId, input);
+    revalidatePath(LIST_PATH);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setTenantActivoAction(
+  tenantId: string,
+  activo: boolean,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await setTenantActivo(prisma, tenantId, activo);
     revalidatePath(LIST_PATH);
     revalidatePath(`${LIST_PATH}/${tenantId}`);
     return { ok: true };

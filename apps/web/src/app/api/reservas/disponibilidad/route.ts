@@ -1,14 +1,14 @@
 import { getAvailableSlots } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { gateReservas } from "@/lib/reservas-guard";
 
 // GET /api/reservas/disponibilidad?barberId=&serviceId=&date=YYYY-MM-DD — horas de inicio libres (ISO UTC).
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const tenant = await resolveRequestTenant(url.searchParams.get("tenant"));
-  if (!tenant) {
-    return Response.json({ error: "Barbería no encontrada." }, { status: 404 });
+  const gate = await gateReservas(url.searchParams.get("tenant"));
+  if (!gate.tenant) {
+    return gate.response;
   }
   const barberId = url.searchParams.get("barberId");
   const serviceId = url.searchParams.get("serviceId");
@@ -19,6 +19,10 @@ export async function GET(req: Request) {
       { status: 400 },
     );
   }
-  const slots = await getAvailableSlots(prisma, tenant.id, { barberId, serviceId, dateKey: date });
+  const slots = await getAvailableSlots(prisma, gate.tenant.id, {
+    barberId,
+    serviceId,
+    dateKey: date,
+  });
   return Response.json({ slots: slots.map((d) => d.toISOString()) });
 }

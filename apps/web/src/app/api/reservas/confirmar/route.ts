@@ -1,7 +1,7 @@
 import { createAppointment, findOrCreateCustomer, verifyPhoneCode } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { gateReservas } from "@/lib/reservas-guard";
 
 interface ClienteNuevo {
   nombre?: string;
@@ -27,10 +27,11 @@ interface Body {
 // POST /api/reservas/confirmar — verifica el código, identifica/crea al cliente y crea la cita.
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Body;
-  const tenant = await resolveRequestTenant(body.tenant);
-  if (!tenant) {
-    return Response.json({ error: "Barbería no encontrada." }, { status: 404 });
+  const gate = await gateReservas(body.tenant);
+  if (!gate.tenant) {
+    return gate.response;
   }
+  const tenant = gate.tenant;
   if (!body.barberId || !body.serviceId || !body.startUtc || !body.celular || !body.codigo) {
     return Response.json(
       { error: "Faltan datos: barberId, serviceId, startUtc, celular, codigo." },

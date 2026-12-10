@@ -144,6 +144,7 @@ model Tenant {
   slug            String   @unique
   dominio         String?  @unique
   plan            Plan     @default(BASICO)
+  activo          Boolean  @default(true) // corte duro de plataforma: false = barbería no servible (web + API)
   zonaHoraria     String   @default("America/Bogota")
   pasoAgendaMin   Int      @default(15) // rejilla de horas de inicio ofrecidas (minutos)
   colchonMin      Int      @default(10) // descanso tras cada cita (minutos)
@@ -314,6 +315,7 @@ model Barber {
   tenantId        String
   nombre          String
   foto            String?
+  rolPublico      String? // rol/especialidad de cara al cliente en el sitio público (p. ej. "Fades y diseños")
   comisionPct     Decimal  @db.Decimal(5, 2)
   activo          Boolean  @default(true)
   turnosVariables Boolean  @default(false)
@@ -321,7 +323,7 @@ model Barber {
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
-  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user         User?
   schedules    BarberSchedule[]
   exceptions   ScheduleException[]
@@ -364,14 +366,16 @@ model ScheduleException {
 }
 
 model Service {
-  id          String   @id @default(cuid())
-  tenantId    String
-  nombre      String
-  duracionMin Int
-  precio      Decimal  @db.Decimal(12, 2)
-  activo      Boolean  @default(true)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  id               String   @id @default(cuid())
+  tenantId         String
+  nombre           String
+  duracionMin      Int
+  precio           Decimal  @db.Decimal(12, 2)
+  activo           Boolean  @default(true)
+  imagenUrl        String? // imagen pública del servicio (white-label); null = placeholder genérico
+  descripcionCorta String? // descripción breve de cara al cliente en el sitio público
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
 
   tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   barberServices BarberService[]

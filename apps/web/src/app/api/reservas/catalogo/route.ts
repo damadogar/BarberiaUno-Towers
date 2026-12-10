@@ -1,14 +1,14 @@
 import { getBookingCatalog } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { gateReservas } from "@/lib/reservas-guard";
 
 // GET /api/reservas/catalogo — servicios y barberos activos de la barbería (público).
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const tenant = await resolveRequestTenant(url.searchParams.get("tenant"));
-  if (!tenant) {
-    return Response.json({ error: "Barbería no encontrada." }, { status: 404 });
+  const gate = await gateReservas(url.searchParams.get("tenant"));
+  if (!gate.tenant) {
+    return gate.response;
   }
-  return Response.json(await getBookingCatalog(prisma, tenant.id));
+  return Response.json(await getBookingCatalog(prisma, gate.tenant.id));
 }

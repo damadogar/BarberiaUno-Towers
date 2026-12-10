@@ -80,6 +80,7 @@ export interface TenantDetail {
   slug: string;
   dominio: string | null;
   zonaHoraria: string;
+  activo: boolean;
   plan: PlanId;
   suscripcion: {
     estado: SubscriptionStatusId;
@@ -102,6 +103,7 @@ export async function getTenantDetail(
       slug: true,
       dominio: true,
       zonaHoraria: true,
+      activo: true,
       plan: true,
       subscription: {
         select: { plan: true, estado: true, valorMensual: true, diaCorte: true, ultimoPago: true },
@@ -132,6 +134,7 @@ export async function getTenantDetail(
     slug: t.slug,
     dominio: t.dominio,
     zonaHoraria: t.zonaHoraria,
+    activo: t.activo,
     plan,
     suscripcion: t.subscription
       ? {
@@ -206,6 +209,19 @@ export async function updateTenantBasics(
     where: { id: tenantId },
     data: { nombre, zonaHoraria: input.zonaHoraria.trim() || "America/Bogota", dominio },
   });
+}
+
+/**
+ * Corte duro de plataforma (MT-1): activa o desactiva una barbería. `activo = false` deja el sitio
+ * público y la API de reservas como "no encontrada" (404 / notFound), conservando todos los datos.
+ * No depende de la suscripción; es la palanca del SUPERADMIN para apagar por completo una barbería.
+ */
+export async function setTenantActivo(
+  base: PrismaClient,
+  tenantId: string,
+  activo: boolean,
+): Promise<void> {
+  await base.tenant.update({ where: { id: tenantId }, data: { activo } });
 }
 
 export async function updateTenantSubscription(

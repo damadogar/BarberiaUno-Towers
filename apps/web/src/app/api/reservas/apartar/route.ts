@@ -1,7 +1,7 @@
 import { holdSlot } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
-import { resolveRequestTenant } from "@/lib/tenant";
+import { gateReservas } from "@/lib/reservas-guard";
 
 interface Body {
   tenant?: string;
@@ -13,9 +13,9 @@ interface Body {
 // POST /api/reservas/apartar — aparta una hora 10 min. Devuelve token o 409 si ya no está libre.
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Body;
-  const tenant = await resolveRequestTenant(body.tenant);
-  if (!tenant) {
-    return Response.json({ error: "Barbería no encontrada." }, { status: 404 });
+  const gate = await gateReservas(body.tenant);
+  if (!gate.tenant) {
+    return gate.response;
   }
   if (!body.barberId || !body.serviceId || !body.startUtc) {
     return Response.json(
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const hold = await holdSlot(prisma, tenant.id, {
+  const hold = await holdSlot(prisma, gate.tenant.id, {
     barberId: body.barberId,
     serviceId: body.serviceId,
     startUtc: new Date(body.startUtc),

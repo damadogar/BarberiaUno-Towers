@@ -1233,3 +1233,21 @@ body:has(.site) {
     transition: none;
   }
 }
+
+/* ---------- RESERVA NO DISPONIBLE (módulo AGENDA apagado) ---------- */
+.site .reserva-off {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 32px clamp(20px, 5vw, 44px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+  max-width: 560px;
+}
+.site .reserva-off p {
+  margin: 0;
+  color: var(--bone);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}

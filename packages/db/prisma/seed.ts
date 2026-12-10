@@ -87,13 +87,15 @@ async function main(): Promise<void> {
   // 1) Tenant demo (plan Premium) + suscripción activa.
   const tenant = await prisma.tenant.upsert({
     where: { id: TENANT_ID },
-    update: {},
+    // Re-seed deja la demo servible (restablece el corte duro si se apagó al probar).
+    update: { activo: true },
     create: {
       id: TENANT_ID,
       nombre: "Barbería Demo Towers",
       slug: "barberia-demo",
       dominio: "demo.localhost",
       plan: "PREMIUM",
+      activo: true,
       googleReviewUrl: "https://g.page/r/demo/review",
     },
   });
