@@ -36,7 +36,7 @@ body:has(.site) {
   background: transparent;
   color: var(--bone);
   color-scheme: dark;
-  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-family: var(--site-body, var(--font-hanken)), system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
@@ -47,7 +47,7 @@ body:has(.site) {
 .site h1,
 .site h2,
 .site h3 {
-  font-family: var(--font-marcellus), Georgia, serif;
+  font-family: var(--site-display, var(--font-marcellus)), Georgia, serif;
   font-weight: 400;
   line-height: 1.05;
   margin: 0;
@@ -240,10 +240,10 @@ body:has(.site) {
   will-change: transform;
 }
 .site .hero-bg.desk {
-  background-image: url("/images/hero-16x9.jpg");
+  background-image: var(--hero-desk, none);
 }
 .site .hero-bg.mob {
-  background-image: url("/images/hero-9x16.jpg");
+  background-image: var(--hero-mob, none);
   display: none;
 }
 .site .hero-scrim {
@@ -430,6 +430,11 @@ body:has(.site) {
   height: 84px;
   object-fit: cover;
   filter: grayscale(0.45) contrast(1.06);
+}
+.site .menu-row .thumb-none {
+  background:
+    linear-gradient(135deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-soft);
 }
 .site .menu-row h3 {
   font-size: 27px;
@@ -741,12 +746,18 @@ body:has(.site) {
   border-color: var(--gold);
   background: rgba(185, 192, 198, 0.08);
 }
-.site .opt img {
+.site .opt img,
+.site .opt .ot-noimg {
   width: 56px;
   height: 56px;
   object-fit: cover;
   filter: grayscale(0.3);
   flex-shrink: 0;
+}
+.site .opt .ot-noimg {
+  background: linear-gradient(135deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-soft);
+  filter: none;
 }
 .site .opt .mono {
   width: 56px;
@@ -1012,7 +1023,7 @@ body:has(.site) {
 }
 .site .loc .pic {
   min-height: 360px;
-  background: url("/images/fachada.jpg") center/cover;
+  background: var(--fachada, none) center/cover, var(--surface);
 }
 .site .loc .info {
   padding: 48px 40px;

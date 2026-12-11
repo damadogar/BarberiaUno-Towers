@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@barberia/core", "@barberia/db", "@barberia/auth"],
   // pg y el adapter usan APIs de Node: no deben empaquetarse para el cliente.
   serverExternalPackages: ["pg", "@prisma/adapter-pg"],
+  // White-label: cada barbería puede traer sus imágenes desde su propio CDN (https). Las rutas
+  // locales (/images/...) no necesitan patrón. Solo imágenes; no expone datos.
+  images: { remotePatterns: [{ protocol: "https", hostname: "**" }] },
   // El lint del monorepo lo corre la config raíz (eslint .), no el plugin de Next.
   eslint: { ignoreDuringBuilds: true },
 };

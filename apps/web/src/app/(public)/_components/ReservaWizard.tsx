@@ -8,7 +8,8 @@ export interface WizardService {
   nombre: string;
   duracionMin: number;
   precio: number;
-  img: string;
+  img: string | null;
+  descripcion: string | null;
 }
 export interface WizardBarber {
   id: string;
@@ -362,7 +363,7 @@ export default function ReservaWizard({
                     }
                   }}
                 >
-                  <img src={s.img} alt="" />
+                  {s.img ? <img src={s.img} alt="" /> : <span className="ot-noimg" aria-hidden />}
                   <div className="ot">
                     <b>{s.nombre}</b>
                     <span>{s.duracionMin} min</span>

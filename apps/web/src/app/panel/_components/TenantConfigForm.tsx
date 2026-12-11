@@ -189,6 +189,7 @@ function SiteCard({
 }) {
   const router = useRouter();
   const [f, setF] = useState({
+    brandName: site.brandName,
     tagline: site.tagline,
     heroTitle: site.heroTitle,
     heroSubtitle: site.heroSubtitle,
@@ -216,6 +217,7 @@ function SiteCard({
     setMsg(null);
     start(async () => {
       const r = await save({
+        brandName: f.brandName,
         tagline: f.tagline,
         heroTitle: f.heroTitle,
         heroSubtitle: f.heroSubtitle,
@@ -253,6 +255,9 @@ function SiteCard({
       <CardContent>
         <div className="flex flex-col gap-4" style={{ maxWidth: 760 }}>
           <div className="flex flex-wrap gap-3">
+            <Field label="Nombre de marca (wordmark)" minW={200}>
+              <Input value={f.brandName} onChange={(e) => set("brandName", e.target.value)} />
+            </Field>
             <Field label="Lema (tagline)" minW={180}>
               <Input value={f.tagline} onChange={(e) => set("tagline", e.target.value)} />
             </Field>
