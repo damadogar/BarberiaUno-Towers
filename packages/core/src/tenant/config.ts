@@ -41,6 +41,8 @@ export interface TenantBranding {
 }
 
 export interface TenantSiteContent {
+  /** Nombre de marca que se muestra como wordmark (héroe, login). Puede diferir del nombre legal. */
+  brandName: string;
   tagline: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -121,6 +123,7 @@ const BRANDING_PELUQUERIA: TenantBranding = {
 
 function siteBarberia(nombre: string): TenantSiteContent {
   return {
+    brandName: nombre,
     tagline: "Barbería",
     heroTitle: "El oficio\ndel buen corte",
     heroSubtitle:
@@ -142,6 +145,7 @@ function siteBarberia(nombre: string): TenantSiteContent {
 
 function sitePeluqueria(nombre: string): TenantSiteContent {
   return {
+    brandName: nombre,
     tagline: "Peluquería",
     heroTitle: "Tu estilo,\ncon intención",
     heroSubtitle:
@@ -211,6 +215,7 @@ export function parseTenantPublicConfig(
     .slice(0, 12);
 
   const site: TenantSiteContent = {
+    brandName: s.brandName != null ? sanitizeText(s.brandName, 60) : ds.brandName,
     tagline: s.tagline != null ? sanitizeText(s.tagline, 60) : ds.tagline,
     heroTitle: s.heroTitle != null ? sanitizeText(s.heroTitle, 120) : ds.heroTitle,
     heroSubtitle: s.heroSubtitle != null ? sanitizeText(s.heroSubtitle, 300) : ds.heroSubtitle,
