@@ -74,6 +74,13 @@ export function createAuth(prisma: PrismaClient, options: CreateAuthOptions = {}
         role: { type: "string", required: true, input: true },
         // Barbero vinculado (solo cuando el usuario ES un barbero).
         barberId: { type: "string", required: false, input: true },
+        // Contraseña temporal: true obliga a cambiarla en el primer ingreso (MT-SA.2).
+        mustChangePassword: {
+          type: "boolean",
+          required: false,
+          input: true,
+          defaultValue: false,
+        },
       },
     },
   });

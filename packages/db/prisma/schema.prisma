@@ -181,6 +181,7 @@ model Tenant {
   consents             Consent[]
   auditLogs            AuditLog[]
   phoneVerifications   PhoneVerification[]
+  staffInvites         StaffInvite[]
 }
 
 model TenantFeature {
@@ -231,16 +232,18 @@ model SubscriptionPayment {
 // ============================================================
 
 model User {
-  id            String    @id @default(cuid())
-  tenantId      String? // null solo para SUPERADMIN (plataforma)
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          StaffRole
-  barberId      String?   @unique
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  id                 String    @id @default(cuid())
+  tenantId           String? // null solo para SUPERADMIN (plataforma)
+  name               String
+  email              String    @unique
+  emailVerified      Boolean   @default(false)
+  // true = la cuenta se creó con contraseña temporal; obliga a cambiarla en el primer ingreso.
+  mustChangePassword Boolean   @default(false)
+  image              String?
+  role               StaffRole
+  barberId           String?   @unique
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
 
   tenant            Tenant?            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   barber            Barber?            @relation(fields: [barberId], references: [id], onDelete: SetNull)
@@ -304,6 +307,27 @@ model Verification {
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([identifier])
+}
+
+// Invitación por correo para el ALTA del ADMIN inicial de una barbería (la crea el SUPERADMIN).
+// El token se guarda SOLO hasheado (SHA-256); el enlace lleva el valor en claro una única vez.
+// Se consume de forma anónima (antes de haber sesión), por eso el flujo usa el cliente BASE
+// (superusuario, omite RLS) en funciones de packages/db, nunca desde apps directamente.
+model StaffInvite {
+  id         String    @id @default(cuid())
+  tenantId   String
+  email      String
+  name       String
+  role       StaffRole
+  tokenHash  String    @unique // SHA-256 (hex) del token; el valor en claro nunca se almacena
+  expiresAt  DateTime  @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([email])
 }
 
 // ============================================================

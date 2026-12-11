@@ -45,6 +45,8 @@ export * from "./report-schedules";
 // Plataforma (§2): gestión de barberías (tenants), plan/suscripción y módulos por el SUPERADMIN.
 export * from "./platform";
 
+export * from "./staff-invites";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 
