@@ -1,13 +1,16 @@
 import type { Feature } from "@barberia/core";
+import { evaluatePanelAccess } from "@barberia/core";
 import { getEnabledFeatures } from "@barberia/db";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PanelNav } from "@/components/panel-nav";
 import { SignOutButton } from "@/components/sign-out-button";
+import { currentHost, isPlatformHost } from "@/lib/host";
 import { prisma } from "@/lib/prisma";
 import { visibleNav } from "@/lib/nav";
 import { getPanelSession } from "@/lib/session";
+import { resolveRequestTenant } from "@/lib/tenant";
 
 import "../staff.css";
 
@@ -22,6 +25,25 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const session = await getPanelSession();
   if (!session) {
     redirect("/login");
+  }
+
+  // MT-4: la sesión debe corresponder al host. SUPERADMIN solo en host de plataforma; el resto
+  // del personal solo en el host de SU barbería. Si no coincide → cerrar sesión y avisar.
+  const host = await currentHost();
+  const onPlatformHost = isPlatformHost(host);
+  let hostTenantId: string | null = null;
+  if (!onPlatformHost) {
+    const hostTenant = await resolveRequestTenant(process.env.DEV_TENANT_SLUG ?? null);
+    hostTenantId = hostTenant?.id ?? null;
+  }
+  const access = evaluatePanelAccess({
+    role: session.role,
+    sessionTenantId: session.tenantId,
+    onPlatformHost,
+    hostTenantId,
+  });
+  if (access !== "ok") {
+    redirect("/salir?aviso=host");
   }
 
   // Nombre del tenant y módulos habilitados (vacío para el SUPERADMIN de plataforma).

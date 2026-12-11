@@ -9,6 +9,37 @@ export interface CreateAuthOptions {
   secret?: string;
   /** URL base de la app; por defecto `process.env.BETTER_AUTH_URL`. */
   baseURL?: string;
+  /** Orígenes de confianza (CSRF). Por defecto, desde `BETTER_AUTH_TRUSTED_ORIGINS`. */
+  trustedOrigins?: string[];
+}
+
+/**
+ * Orígenes de confianza para el login multi-host (cada barbería en su host + host de plataforma).
+ * Se leen de `BETTER_AUTH_TRUSTED_ORIGINS` (coma-separado, con protocolo). En desarrollo, si no se
+ * define, se asume la lista de hosts locales habituales para no romper el flujo. En producción, sin
+ * configurar, Better Auth solo confía en el origen de `BETTER_AUTH_URL`.
+ */
+function resolveTrustedOrigins(explicit?: string[]): string[] | undefined {
+  if (explicit && explicit.length > 0) {
+    return explicit;
+  }
+  const raw = process.env.BETTER_AUTH_TRUSTED_ORIGINS;
+  if (raw) {
+    const list = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    return list.length > 0 ? list : undefined;
+  }
+  if (process.env.NODE_ENV !== "production") {
+    return [
+      "http://localhost:3000",
+      "http://app.localhost:3000",
+      "http://demo.localhost:3000",
+      "http://pelu.localhost:3000",
+    ];
+  }
+  return undefined;
 }
 
 /**
@@ -25,10 +56,14 @@ export function createAuth(prisma: PrismaClient, options: CreateAuthOptions = {}
     throw new Error("BETTER_AUTH_SECRET no está definido: no se puede crear la autenticación.");
   }
   const baseURL = options.baseURL ?? process.env.BETTER_AUTH_URL;
+  const trustedOrigins = resolveTrustedOrigins(options.trustedOrigins);
 
   return betterAuth({
     secret,
     baseURL,
+    ...(trustedOrigins ? { trustedOrigins } : {}),
+    // Cookies host-only (sin Domain compartido): cada host —cada barbería y la plataforma—
+    // tiene su propia sesión, sin fuga de cookie entre tenants (decisión MT-4).
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     emailAndPassword: { enabled: true },
     user: {

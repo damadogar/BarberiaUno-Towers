@@ -6,11 +6,11 @@ import { type FormEvent, useState } from "react";
 import { Button, Input, Label } from "@/components/ui";
 import { signIn } from "@/lib/auth-client";
 
-export function LoginForm({ brandName }: { brandName: string }) {
+export function LoginForm({ brandName, aviso }: { brandName: string; aviso?: string | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(aviso ?? null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
