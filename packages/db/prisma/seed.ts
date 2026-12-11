@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { publicConfigDefaults } from "@barberia/core";
+import { catalogDefaults, publicConfigDefaults } from "@barberia/core";
 import dotenv from "dotenv";
 
 import { createPrismaClient, Prisma } from "../src/index";
@@ -56,7 +56,7 @@ const BARBEROS: BarberoSeed[] = [
 // Marca y contenido público de la demo (white-label, MT-2): parte de los defaults del vertical
 // "barbería" y sobrescribe con el contenido real de la demo, para que el sitio público (MT-3) lo
 // lea desde datos y no desde código.
-const DEMO_BASE = publicConfigDefaults("barberia", "Barbería Demo Towers");
+const DEMO_BASE = publicConfigDefaults("barberia", "BarberDemo");
 const DEMO_CONFIG = {
   vertical: "barberia",
   branding: DEMO_BASE.branding,
@@ -75,6 +75,20 @@ const DEMO_CONFIG = {
       "/images/servicio-corte.jpg",
       "/images/producto-flatlay.jpg",
     ],
+  },
+};
+
+// Peluquería de ejemplo (otro vertical): misma plataforma, marca/colores/catálogo propios del vertical
+// "peluquería". Demuestra que adaptar a un cliente femenino es solo datos. Sin imágenes propias aún
+// (el sitio público degrada con los colores de marca); el catálogo sale de los presets del core.
+const PELU_BASE = publicConfigDefaults("peluqueria", "Salón Demo");
+const PELU_CONFIG = {
+  vertical: "peluqueria",
+  branding: PELU_BASE.branding,
+  site: {
+    ...PELU_BASE.site,
+    addressLine: "Calle 70 #10-20, Chapinero",
+    phoneE164: "573000000001",
   },
 };
 
@@ -128,10 +142,14 @@ async function main(): Promise<void> {
   const tenant = await prisma.tenant.upsert({
     where: { id: TENANT_ID },
     // Re-seed deja la demo servible (restablece el corte duro si se apagó al probar) y refresca marca.
-    update: { activo: true, configuracion: DEMO_CONFIG as unknown as Prisma.InputJsonValue },
+    update: {
+      nombre: "BarberDemo",
+      activo: true,
+      configuracion: DEMO_CONFIG as unknown as Prisma.InputJsonValue,
+    },
     create: {
       id: TENANT_ID,
-      nombre: "Barbería Demo Towers",
+      nombre: "BarberDemo",
       slug: "barberia-demo",
       dominio: "demo.localhost",
       plan: "PREMIUM",
@@ -257,6 +275,114 @@ async function main(): Promise<void> {
   ]);
   console.log(
     `✔ Seed demo "${tenant.nombre}" (${tenant.slug}): ${barberos} barberos, ${servicios} servicios, ${horarios} horarios, ${clientes} clientes.`,
+  );
+
+  await seedPeluqueriaDemo();
+}
+
+/** Peluquería de ejemplo (segundo vertical), idempotente con IDs estables. Catálogo desde los presets. */
+async function seedPeluqueriaDemo(): Promise<void> {
+  const PELU_ID = "tenant_pelu_demo";
+  const catalogo = catalogDefaults("peluqueria");
+
+  const tenant = await prisma.tenant.upsert({
+    where: { id: PELU_ID },
+    update: {
+      nombre: "Salón Demo",
+      activo: true,
+      configuracion: PELU_CONFIG as unknown as Prisma.InputJsonValue,
+    },
+    create: {
+      id: PELU_ID,
+      nombre: "Salón Demo",
+      slug: "peluqueria-demo",
+      dominio: "pelu.localhost",
+      plan: "PRO",
+      activo: true,
+      configuracion: PELU_CONFIG as unknown as Prisma.InputJsonValue,
+    },
+    select: { id: true },
+  });
+
+  await prisma.subscription.upsert({
+    where: { tenantId: tenant.id },
+    update: {},
+    create: {
+      id: "sub_pelu_demo",
+      tenantId: tenant.id,
+      plan: "PRO",
+      valorMensual: "80000",
+      diaCorte: 1,
+      estado: "ACTIVA",
+    },
+  });
+
+  const serviceIds: string[] = [];
+  for (const [i, s] of catalogo.services.entries()) {
+    const id = `svc_pelu_${i}`;
+    await prisma.service.upsert({
+      where: { id },
+      update: {
+        nombre: s.nombre,
+        duracionMin: s.duracionMin,
+        precio: s.precio,
+        descripcionCorta: s.descripcionCorta,
+      },
+      create: {
+        id,
+        tenantId: tenant.id,
+        nombre: s.nombre,
+        duracionMin: s.duracionMin,
+        precio: s.precio,
+        descripcionCorta: s.descripcionCorta,
+      },
+    });
+    serviceIds.push(id);
+  }
+
+  for (const [j, st] of catalogo.staff.entries()) {
+    const bid = `barb_pelu_${j}`;
+    await prisma.barber.upsert({
+      where: { id: bid },
+      update: { nombre: st.nombre, comisionPct: st.comisionPct, rolPublico: st.rolPublico },
+      create: {
+        id: bid,
+        tenantId: tenant.id,
+        nombre: st.nombre,
+        comisionPct: st.comisionPct,
+        rolPublico: st.rolPublico,
+      },
+    });
+    for (const serviceId of serviceIds) {
+      await prisma.barberService.upsert({
+        where: { barberId_serviceId: { barberId: bid, serviceId } },
+        update: {},
+        create: { id: `bs_${bid}_${serviceId}`, tenantId: tenant.id, barberId: bid, serviceId },
+      });
+    }
+    for (const dia of catalogo.horario.dias) {
+      const id = `sch_${bid}_${dia}`;
+      await prisma.barberSchedule.upsert({
+        where: { id },
+        update: { horaInicio: catalogo.horario.horaInicioMin, horaFin: catalogo.horario.horaFinMin },
+        create: {
+          id,
+          tenantId: tenant.id,
+          barberId: bid,
+          diaSemana: dia,
+          horaInicio: catalogo.horario.horaInicioMin,
+          horaFin: catalogo.horario.horaFinMin,
+        },
+      });
+    }
+  }
+
+  const [barberos, servicios] = await Promise.all([
+    prisma.barber.count({ where: { tenantId: tenant.id } }),
+    prisma.service.count({ where: { tenantId: tenant.id } }),
+  ]);
+  console.log(
+    `✔ Seed peluquería "Salón Demo" (peluqueria-demo): ${barberos} profesionales, ${servicios} servicios.`,
   );
 }
 

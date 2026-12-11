@@ -19,8 +19,21 @@ import { withTenant, type TenantTransactionClient } from "./tenant";
 export const HOLD_MINUTES = 10;
 
 export interface BookingCatalog {
-  services: { id: string; nombre: string; duracionMin: number; precio: string }[];
-  barbers: { id: string; nombre: string; foto: string | null; serviceIds: string[] }[];
+  services: {
+    id: string;
+    nombre: string;
+    duracionMin: number;
+    precio: string;
+    imagenUrl: string | null;
+    descripcionCorta: string | null;
+  }[];
+  barbers: {
+    id: string;
+    nombre: string;
+    foto: string | null;
+    rolPublico: string | null;
+    serviceIds: string[];
+  }[];
 }
 
 /** Catálogo público para reservar: servicios activos y barberos activos con los servicios que hacen. */
@@ -28,12 +41,25 @@ export function getBookingCatalog(base: PrismaClient, tenantId: string): Promise
   return withTenant(base, tenantId, async (tx) => {
     const services = await tx.service.findMany({
       where: { activo: true },
-      select: { id: true, nombre: true, duracionMin: true, precio: true },
+      select: {
+        id: true,
+        nombre: true,
+        duracionMin: true,
+        precio: true,
+        imagenUrl: true,
+        descripcionCorta: true,
+      },
       orderBy: { nombre: "asc" },
     });
     const barbers = await tx.barber.findMany({
       where: { activo: true },
-      select: { id: true, nombre: true, foto: true, services: { select: { serviceId: true } } },
+      select: {
+        id: true,
+        nombre: true,
+        foto: true,
+        rolPublico: true,
+        services: { select: { serviceId: true } },
+      },
       orderBy: { nombre: "asc" },
     });
     return {
@@ -42,11 +68,14 @@ export function getBookingCatalog(base: PrismaClient, tenantId: string): Promise
         nombre: s.nombre,
         duracionMin: s.duracionMin,
         precio: s.precio.toString(),
+        imagenUrl: s.imagenUrl,
+        descripcionCorta: s.descripcionCorta,
       })),
       barbers: barbers.map((b) => ({
         id: b.id,
         nombre: b.nombre,
         foto: b.foto,
+        rolPublico: b.rolPublico,
         serviceIds: b.services.map((x) => x.serviceId),
       })),
     };
