@@ -1,6 +1,7 @@
 import { requestPhoneVerification } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
+import { enforceReservasLimit } from "@/lib/rate-limit";
 import { gateReservas } from "@/lib/reservas-guard";
 import { exposeDevCode, getVerificationSender } from "@/lib/verification-sender";
 
@@ -17,6 +18,10 @@ export async function POST(req: Request) {
     return gate.response;
   }
   const tenant = gate.tenant;
+  const limited = enforceReservasLimit(req, tenant.id, "verificacion");
+  if (limited) {
+    return limited;
+  }
   if (!body.celular) {
     return Response.json({ error: "Falta el celular." }, { status: 400 });
   }

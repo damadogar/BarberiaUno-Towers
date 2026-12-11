@@ -1,6 +1,7 @@
 import { holdSlot } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
+import { enforceReservasLimit } from "@/lib/rate-limit";
 import { gateReservas } from "@/lib/reservas-guard";
 
 interface Body {
@@ -16,6 +17,10 @@ export async function POST(req: Request) {
   const gate = await gateReservas(body.tenant);
   if (!gate.tenant) {
     return gate.response;
+  }
+  const limited = enforceReservasLimit(req, gate.tenant.id, "apartar");
+  if (limited) {
+    return limited;
   }
   if (!body.barberId || !body.serviceId || !body.startUtc) {
     return Response.json(
