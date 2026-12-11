@@ -29,7 +29,10 @@ export async function tenantOrigin(input: {
   const { name, port } = splitHostPort(host);
   const labels = name.split(".");
   const root = labels.length > 1 ? labels.slice(1).join(".") : name;
-  const rootWithPort = port ? `${root}:${port}` : root;
+  // Algunos entornos (Next dev) entregan el Host sin puerto; recupéralo de BETTER_AUTH_URL para que
+  // el enlace funcione en desarrollo. En producción los hosts usan el puerto por defecto (sin sufijo).
+  const effectivePort = port ?? portFromEnvUrl();
+  const rootWithPort = effectivePort ? `${root}:${effectivePort}` : root;
   return `${proto}://${input.slug}.${rootWithPort}`;
 }
 
@@ -41,4 +44,16 @@ function splitHostPort(host: string): { name: string; port: string | null } {
   const idx = host.lastIndexOf(":");
   if (idx === -1) return { name: normalizeHost(host), port: null };
   return { name: host.slice(0, idx), port: host.slice(idx + 1) };
+}
+
+/** Puerto de BETTER_AUTH_URL (p. ej. 3000 en dev); null si no tiene o no se puede leer. */
+function portFromEnvUrl(): string | null {
+  const raw = process.env.BETTER_AUTH_URL;
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.port || null;
+  } catch {
+    return null;
+  }
 }
