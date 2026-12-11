@@ -109,6 +109,16 @@ en el commit/PR por qué no lleva `tenantId`.
 > Deuda conocida (aplazable, no bloquea): FKs compuestas `(tenantId, id)` para que la integridad
 > referencial no pueda cruzar tenants. Hoy lo cubren la inyección de `tenantId` + RLS.
 
+### Pooling y RLS (MT-7.3) — crítico en producción
+
+La RLS depende de `SET LOCAL ROLE barberia_app` + `app.current_tenant_id` fijados **en la misma
+conexión y transacción** que la consulta (lo hacen `withTenant`/`createTenantClient`). Por eso **no**
+se puede poner un _transaction pooler_ (PgBouncer en `transaction` mode) delante de la app: rompería
+`SET LOCAL`. En producción usar **conexión directa a Postgres** o PgBouncer en **`session` mode**.
+pg-boss usa su propia conexión directa (no se enruta por un pooler de transacciones). Ver
+`.env.example` (`DATABASE_URL`) y el runbook de despliegue. El `test:int` de RLS es la red de
+seguridad: si el pooling rompe el aislamiento, falla.
+
 ## Auth y feature flags
 
 - Login del personal con **Better Auth** (`packages/auth`): email + contraseña. La sesión lleva
