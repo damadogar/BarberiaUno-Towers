@@ -82,6 +82,32 @@ Lo normal para empezar el día: **`pnpm dev:up`** (requiere Docker Desktop corri
   `barberia_app`, deny-by-default, `WITH CHECK`). Toda tabla nueva se asume _tenant-scoped_ salvo
   que se registre en `TENANT_UNSCOPED_MODELS` (`Tenant`, tablas de Better Auth).
 - Dinero en `Decimal`; fechas en `@db.Timestamptz(3)` (UTC); ids con `cuid()`.
+- **Enforcement (MT-5):** `apps/web` y `apps/worker` **no** acceden a un modelo _scoped_ con el
+  cliente base (`prisma.customer…`, `base.appointment…`). El guardia `scripts/check-tenant-access.mjs`
+  (deriva los modelos del schema; corre dentro de `pnpm lint` y como `pnpm lint:tenant`) falla si
+  aparece uno. En apps: funciones de `@barberia/db` que reciben `tenantId`, o `withTenant`/
+  `createTenantClient`. Los crons del worker pueden barrer con el cliente base **solo** si leen
+  `tenantId` de la fila origen y lo estampan en cada escritura (ver `reminders.ts`/`report-schedules.ts`).
+- Aislamiento verificado en `*.int.test.ts` (`pnpm --filter @barberia/db test:int`): `tenant.int`,
+  `agenda.int` e **`idor.int`** (id cruzado: catálogo, disponibilidad, apartar, fichas de
+  cliente/barbero de otro tenant → vacío/null/error, nunca datos ajenos).
+
+### Definition of Done de una migración (proceso, no opcional)
+
+Toda migración que agregue una tabla **con datos de negocio** debe, en el mismo cambio:
+
+1. Columna `tenantId String` + `@@index([tenantId])` + FK a `Tenant` con `onDelete: Cascade`.
+2. En SQL: `ALTER TABLE "<T>" ENABLE ROW LEVEL SECURITY; ALTER TABLE "<T>" FORCE ROW LEVEL SECURITY;`
+3. Policy `tenant_isolation` (`USING` + `WITH CHECK` sobre `current_setting('app.tenant_id')`),
+   siguiendo el patrón de las tablas existentes.
+4. `GRANT SELECT, INSERT, UPDATE, DELETE ON "<T>" TO barberia_app;`
+5. Verificar con `pnpm --filter @barberia/db test:int` (deny-by-default + WITH CHECK).
+
+Si la tabla es **unscoped** (auth/plataforma): registrarla en `TENANT_UNSCOPED_MODELS` y justificar
+en el commit/PR por qué no lleva `tenantId`.
+
+> Deuda conocida (aplazable, no bloquea): FKs compuestas `(tenantId, id)` para que la integridad
+> referencial no pueda cruzar tenants. Hoy lo cubren la inyección de `tenantId` + RLS.
 
 ## Auth y feature flags
 
