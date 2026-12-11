@@ -14,6 +14,8 @@ export interface PanelSession {
   tenantId: string | null;
   /** Barbero vinculado; presente solo cuando el usuario ES un barbero. */
   barberId: string | null;
+  /** Contraseña temporal pendiente de cambiar (MT-SA.2): obliga a cambiarla antes de usar el panel. */
+  mustChangePassword: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export async function getPanelSession(): Promise<PanelSession | null> {
     role?: unknown;
     tenantId?: unknown;
     barberId?: unknown;
+    mustChangePassword?: unknown;
   };
 
   const role = typeof user.role === "string" && isStaffRole(user.role) ? user.role : null;
@@ -47,5 +50,6 @@ export async function getPanelSession(): Promise<PanelSession | null> {
     role,
     tenantId: typeof user.tenantId === "string" ? user.tenantId : null,
     barberId: typeof user.barberId === "string" ? user.barberId : null,
+    mustChangePassword: user.mustChangePassword === true,
   };
 }

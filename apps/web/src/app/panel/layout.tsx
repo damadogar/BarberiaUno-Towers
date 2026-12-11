@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { PanelNav } from "@/components/panel-nav";
 import { SignOutButton } from "@/components/sign-out-button";
+import { CambiarClaveScreen } from "./_components/CambiarClaveScreen";
 import { currentHost, isPlatformHost } from "@/lib/host";
 import { prisma } from "@/lib/prisma";
 import { visibleNav } from "@/lib/nav";
@@ -44,6 +45,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   });
   if (access !== "ok") {
     redirect("/salir?aviso=host");
+  }
+
+  // MT-SA.2: si entró con contraseña temporal, el panel se bloquea hasta que defina una propia.
+  if (session.mustChangePassword) {
+    return <CambiarClaveScreen email={session.email} forced />;
   }
 
   // Nombre del tenant y módulos habilitados (vacío para el SUPERADMIN de plataforma).

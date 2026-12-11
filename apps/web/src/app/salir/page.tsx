@@ -31,7 +31,7 @@ function SalirInner() {
 
   return (
     <main className="staff" style={{ display: "grid", placeItems: "center", minHeight: "100svh" }}>
-      <p style={{ color: "var(--muted)", fontSize: 14 }}>Cerrando sesión…</p>
+      <p style={{ color: "var(--ink-2)", fontSize: 14 }}>Cerrando sesión…</p>
     </main>
   );
 }

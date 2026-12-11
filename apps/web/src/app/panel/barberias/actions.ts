@@ -8,10 +8,13 @@ import type {
   Vertical,
 } from "@barberia/core";
 import {
+  createStaffInvite,
   createTenant,
   PlatformError,
+  revokeInvite,
   setTenantActivo,
   setTenantFeatureOverride,
+  StaffInviteError,
   TenantConfigError,
   updateTenantBasics,
   updateTenantBranding,
@@ -20,8 +23,10 @@ import {
 } from "@barberia/db";
 import { revalidatePath } from "next/cache";
 
+import { integrations, mailIsSimulated } from "@/lib/integrations";
 import { prisma } from "@/lib/prisma";
 import { getPanelSession } from "@/lib/session";
+import { tenantOrigin } from "@/lib/tenant-origin";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type CreateResult = { ok: true; id: string } | { ok: false; error: string };
@@ -35,7 +40,7 @@ async function requireSuperadmin() {
 }
 
 function fail(e: unknown): { ok: false; error: string } {
-  if (e instanceof PlatformError || e instanceof TenantConfigError) {
+  if (e instanceof PlatformError || e instanceof TenantConfigError || e instanceof StaffInviteError) {
     return { ok: false, error: e.message };
   }
   throw e;
@@ -150,4 +155,78 @@ export async function setTenantFeatureOverrideAction(
   } catch (e) {
     return fail(e);
   }
+}
+
+export type InviteResult =
+  | { ok: true; url: string; email: string; simulated: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Invita por correo al ADMIN inicial de una barbería (solo SUPERADMIN). Crea el token, envía el
+ * correo con el enlace y devuelve también el enlace para que el SUPERADMIN pueda copiarlo (útil
+ * cuando el correo está simulado en desarrollo).
+ */
+export async function inviteTenantAdminAction(
+  tenantId: string,
+  input: { email: string; name: string },
+): Promise<InviteResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { nombre: true, slug: true, dominio: true },
+    });
+    if (!tenant) return { ok: false, error: "No se encontró la barbería." };
+
+    const invite = await createStaffInvite(prisma, {
+      tenantId,
+      email: input.email,
+      name: input.name,
+      role: "ADMIN",
+    });
+
+    const origin = await tenantOrigin({ slug: tenant.slug, dominio: tenant.dominio });
+    const url = `${origin}/invitacion/${invite.rawToken}`;
+
+    await integrations.mail.send({
+      to: invite.email,
+      subject: `Tu acceso de administrador en ${tenant.nombre}`,
+      html:
+        `<p>Hola ${escapeHtml(input.name)},</p>` +
+        `<p>Fuiste invitado como administrador de <b>${escapeHtml(tenant.nombre)}</b>.</p>` +
+        `<p><a href="${url}">Crea tu contraseña y activa tu acceso</a>.</p>` +
+        `<p>El enlace vence en 72 horas. Si no esperabas esta invitación, ignora este correo.</p>`,
+      text:
+        `Hola ${input.name}, fuiste invitado como administrador de ${tenant.nombre}. ` +
+        `Activa tu acceso aquí (vence en 72 h): ${url}`,
+    });
+
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true, url, email: invite.email, simulated: mailIsSimulated() };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Revoca una invitación pendiente de una barbería (solo SUPERADMIN). */
+export async function revokeTenantInviteAction(
+  tenantId: string,
+  inviteId: string,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await revokeInvite(prisma, tenantId, inviteId);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }

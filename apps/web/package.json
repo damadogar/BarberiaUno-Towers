@@ -14,6 +14,7 @@
     "@barberia/auth": "workspace:*",
     "@barberia/core": "workspace:*",
     "@barberia/db": "workspace:*",
+    "@barberia/integrations": "workspace:*",
     "better-auth": "catalog:",
     "clsx": "catalog:",
     "next": "catalog:",
