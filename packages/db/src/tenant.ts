@@ -1,3 +1,5 @@
+import { tenantHostLookup } from "@barberia/core";
+
 import type { PrismaClient } from "../generated/client/index.js";
 
 /**
@@ -170,25 +172,27 @@ export function withTenant<T>(
 }
 
 /**
- * Resuelve el tenant a partir del host de una petición web (ADR-0002):
- * 1) dominio propio exacto (`Tenant.dominio`); 2) subdominio = `slug` (primer segmento del host).
- * El webhook de WhatsApp resolverá por `whatsappPhoneId` cuando se implemente ese canal.
- * Usa el cliente base (sin restringir), porque la resolución ocurre antes de tener un tenant.
+ * Resuelve el tenant a partir del host de una petición web (ADR-0002 + MT-7.1):
+ * 1) dominio propio exacto (`Tenant.dominio`, sin `www.`); 2) subdominio = `slug` (primera etiqueta).
+ * Un **host de plataforma** (SUPERADMIN) o un **slug reservado** (`app`, `api`, `www`, …) nunca
+ * resuelven a un tenant → `null`. El webhook de WhatsApp resolverá por `whatsappPhoneId` cuando se
+ * implemente ese canal. Usa el cliente base (sin restringir), porque la resolución ocurre antes de
+ * tener un tenant. `platformHosts` se inyecta desde la capa web (que lo lee del entorno).
  */
-export async function resolveTenantByHost(base: PrismaClient, host: string) {
-  const hostname = host.split(":")[0]?.trim().toLowerCase();
-  if (!hostname) {
+export async function resolveTenantByHost(
+  base: PrismaClient,
+  host: string,
+  opts?: { platformHosts?: readonly string[] },
+) {
+  const look = tenantHostLookup(host, { platformHosts: opts?.platformHosts });
+  if (look.kind !== "tenant") {
     return null;
   }
 
-  const byDomain = await base.tenant.findUnique({ where: { dominio: hostname } });
+  const byDomain = await base.tenant.findUnique({ where: { dominio: look.domain } });
   if (byDomain) {
     return byDomain;
   }
 
-  const slug = hostname.split(".")[0];
-  if (!slug) {
-    return null;
-  }
-  return base.tenant.findUnique({ where: { slug } });
+  return base.tenant.findUnique({ where: { slug: look.slug } });
 }

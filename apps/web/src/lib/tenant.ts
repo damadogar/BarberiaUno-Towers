@@ -4,6 +4,7 @@ import { isDevTenantFallbackAllowed, isTenantServable } from "@barberia/core";
 import { resolveTenantByHost } from "@barberia/db";
 import { headers } from "next/headers";
 
+import { platformHosts } from "./host";
 import { prisma } from "./prisma";
 
 /**
@@ -13,7 +14,7 @@ import { prisma } from "./prisma";
  */
 export async function resolveRequestTenant(devSlug?: string | null) {
   const host = (await headers()).get("host") ?? "";
-  const byHost = await resolveTenantByHost(prisma, host);
+  const byHost = await resolveTenantByHost(prisma, host, { platformHosts: platformHosts() });
   if (byHost) {
     return byHost;
   }

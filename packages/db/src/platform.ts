@@ -12,6 +12,7 @@ import {
   PLAN_FEATURES,
   catalogDefaults,
   isFeature,
+  isReservedSlug,
   isVertical,
   publicConfigDefaults,
   resolveFeatures,
@@ -31,12 +32,6 @@ export class PlatformError extends Error {
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/** Slugs que no pueden ser de un tenant (colisionan con subdominios de plataforma/infra). */
-const RESERVED_SLUGS = new Set([
-  "www", "app", "api", "admin", "panel", "login", "status", "static", "assets", "cdn", "mail",
-  "ftp", "root", "help", "support", "docs", "blog", "dev", "staging", "test", "demo-plataforma",
-]);
 
 export interface TenantListRow {
   id: string;
@@ -184,7 +179,7 @@ export async function createTenant(base: PrismaClient, input: CreateTenantInput)
       "El identificador (slug) debe ser minúsculas, números y guiones, p. ej. barberia-centro.",
     );
   }
-  if (RESERVED_SLUGS.has(slug)) {
+  if (isReservedSlug(slug)) {
     throw new PlatformError(`El identificador "${slug}" está reservado; elige otro.`);
   }
   if (input.diaCorte < 1 || input.diaCorte > 28) {
