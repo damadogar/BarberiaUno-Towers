@@ -90,7 +90,7 @@ body:has(.site) {
   background: var(--gold);
   color: var(--on-accent);
   padding: 12px 18px;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -101,7 +101,7 @@ body:has(.site) {
 
 /* eyebrow numerado tipo revista */
 .site .eyebrow {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.34em;
   font-size: 12px;
@@ -126,7 +126,7 @@ body:has(.site) {
 /* botones */
 .site .btn {
   display: inline-block;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 13px;
@@ -184,7 +184,7 @@ body:has(.site) {
   padding-block: 14px;
 }
 .site .brand {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 22px;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -199,7 +199,7 @@ body:has(.site) {
   align-items: center;
 }
 .site .nav-links a {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 13px;
   color: var(--muted);
   text-transform: uppercase;
@@ -230,6 +230,10 @@ body:has(.site) {
   display: flex;
   align-items: flex-end;
   overflow: hidden;
+  /* Colchón para que el texto del héroe nunca quede bajo el header fijo,
+     sin importar el alto de la ventana ni la tipografía del tenant. */
+  padding-top: 104px;
+  box-sizing: border-box;
 }
 .site .hero-bg {
   position: absolute;
@@ -345,6 +349,34 @@ body:has(.site) {
     display: block;
   }
 }
+/* Ventanas bajas (laptops ~600–820px de alto): se compacta el héroe para que el
+   bloque de texto quepa entre el header y el borde inferior sin treparse al header.
+   En pantallas altas no aplica → la barbería conserva el look aprobado. */
+@media (max-height: 680px) {
+  .site .hero h1 {
+    font-size: clamp(38px, 6.2vw, 78px);
+  }
+  .site .hero-inner {
+    padding-bottom: 48px;
+  }
+  .site .hero p.lead {
+    margin: 18px 0 24px;
+  }
+}
+@media (max-height: 560px) {
+  .site .hero h1 {
+    font-size: clamp(32px, 5.2vw, 56px);
+  }
+  .site .hero h1 .thin {
+    margin-top: 10px;
+  }
+  .site .hero-inner {
+    padding-bottom: 32px;
+  }
+  .site .hero p.lead {
+    margin: 14px 0 20px;
+  }
+}
 
 /* ---------- TIRA DE ESPECIALIDADES ---------- */
 .site .strip {
@@ -362,7 +394,7 @@ body:has(.site) {
   justify-content: center;
 }
 .site .strip li {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.24em;
   font-size: 12.5px;
@@ -448,7 +480,7 @@ body:has(.site) {
   letter-spacing: 0.02em;
 }
 .site .price {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 27px;
   color: var(--bone);
   font-variant-numeric: tabular-nums;
@@ -493,7 +525,7 @@ body:has(.site) {
   border-left: 0;
 }
 .site .ficha dt {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 11px;
@@ -550,7 +582,7 @@ body:has(.site) {
   height: 100%;
   display: grid;
   place-items: center;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 58px;
   letter-spacing: 0.08em;
   color: var(--line);
@@ -564,7 +596,7 @@ body:has(.site) {
 }
 .site .barber .cap span {
   color: var(--gold);
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.22em;
@@ -572,7 +604,7 @@ body:has(.site) {
   margin-bottom: 5px;
 }
 .site .barber .cap b {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-weight: 400;
   text-transform: uppercase;
   font-size: 19px;
@@ -611,7 +643,7 @@ body:has(.site) {
   position: absolute;
   left: 0;
   bottom: 0;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 11px;
@@ -647,7 +679,7 @@ body:has(.site) {
   gap: 4px 26px;
 }
 .site .steps .st {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 12.5px;
@@ -764,7 +796,7 @@ body:has(.site) {
   height: 56px;
   display: grid;
   place-items: center;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 21px;
   letter-spacing: 0.06em;
   background: var(--surface-2);
@@ -775,7 +807,7 @@ body:has(.site) {
   flex: 1;
 }
 .site .opt .ot b {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -788,7 +820,7 @@ body:has(.site) {
   letter-spacing: 0.03em;
 }
 .site .opt .op {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
   font-size: 17px;
@@ -826,7 +858,7 @@ body:has(.site) {
   border: 1px solid var(--line);
   background: var(--surface);
   cursor: pointer;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   letter-spacing: 0.08em;
   font-size: 14px;
   color: var(--bone);
@@ -849,7 +881,7 @@ body:has(.site) {
 }
 .site .field label {
   display: block;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.16em;
   font-size: 11.5px;
@@ -932,7 +964,7 @@ body:has(.site) {
 }
 .site .resume div span:first-child {
   color: var(--muted);
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-size: 12px;
@@ -946,7 +978,7 @@ body:has(.site) {
 }
 .site .resume .tot span:last-child {
   color: var(--gold);
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 20px;
 }
 .site .countdown {
@@ -1041,7 +1073,7 @@ body:has(.site) {
   gap: 16px 24px;
 }
 .site .loc dt {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 11.5px;
@@ -1070,7 +1102,7 @@ body:has(.site) {
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
-  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-family: var(--site-body, var(--font-hanken)), system-ui, sans-serif;
 }
 .site-footer .foot {
   display: flex;
@@ -1082,7 +1114,7 @@ body:has(.site) {
   padding: 9px 24px;
 }
 .site-footer .brand {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   font-size: 17px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -1098,7 +1130,7 @@ body:has(.site) {
   align-items: center;
 }
 .site-footer .foot-nav a {
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 12px;
@@ -1122,7 +1154,7 @@ body:has(.site) {
 }
 .site-footer .btn {
   display: inline-block;
-  font-family: var(--font-marcellus), serif;
+  font-family: var(--site-display, var(--font-marcellus)), serif;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 13px;
