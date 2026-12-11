@@ -47,6 +47,9 @@ export * from "./platform";
 
 export * from "./staff-invites";
 
+// Auditoría de denegaciones de acceso (MT-7.7).
+export * from "./audit";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 

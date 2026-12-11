@@ -3,6 +3,7 @@ import "server-only";
 import { FEATURES } from "@barberia/core";
 import { isFeatureEnabledForTenant } from "@barberia/db";
 
+import { logEvent } from "./obs";
 import { prisma } from "./prisma";
 import { resolveServableRequestTenant } from "./tenant";
 
@@ -18,6 +19,7 @@ import { resolveServableRequestTenant } from "./tenant";
 export async function gateReservas(devSlug?: string | null) {
   const tenant = await resolveServableRequestTenant(devSlug);
   if (!tenant) {
+    logEvent("reservas.denegada", { motivo: "tenant-no-servible" });
     return {
       tenant: null,
       response: Response.json({ error: "Barbería no encontrada." }, { status: 404 }),
@@ -26,6 +28,7 @@ export async function gateReservas(devSlug?: string | null) {
 
   const reservaActiva = await isFeatureEnabledForTenant(prisma, tenant.id, FEATURES.AGENDA);
   if (!reservaActiva) {
+    logEvent("reservas.denegada", { motivo: "agenda-inactiva", tenantId: tenant.id });
     return {
       tenant: null,
       response: Response.json(

@@ -1,6 +1,6 @@
 import type { Feature } from "@barberia/core";
 import { evaluatePanelAccess } from "@barberia/core";
-import { getEnabledFeatures } from "@barberia/db";
+import { getEnabledFeatures, logDeniedAccess } from "@barberia/db";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -8,6 +8,7 @@ import { PanelNav } from "@/components/panel-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CambiarClaveScreen } from "./_components/CambiarClaveScreen";
 import { currentHost, isPlatformHost } from "@/lib/host";
+import { logEvent } from "@/lib/obs";
 import { prisma } from "@/lib/prisma";
 import { visibleNav } from "@/lib/nav";
 import { getPanelSession } from "@/lib/session";
@@ -44,6 +45,21 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     hostTenantId,
   });
   if (access !== "ok") {
+    // MT-7.5/7.7: dejar rastro de la denegación cross-host (actor autenticado, sin PII).
+    logEvent("panel.acceso_denegado", {
+      motivo: "host-incorrecto",
+      role: session.role,
+      host,
+      sessionTenantId: session.tenantId,
+      hostTenantId,
+    });
+    await logDeniedAccess(prisma, {
+      tenantId: session.tenantId,
+      userId: session.userId,
+      accion: "acceso_panel",
+      entidad: "panel",
+      detalle: { motivo: "host-incorrecto", host, hostTenantId, role: session.role },
+    });
     redirect("/salir?aviso=host");
   }
 

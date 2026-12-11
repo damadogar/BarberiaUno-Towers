@@ -5,6 +5,7 @@ import { createIntegrations } from "@barberia/integrations";
 import { JOB_NAMES, type TestEchoPayload } from "@barberia/jobs";
 
 import { env } from "./env.js";
+import { logEvent } from "./obs.js";
 
 /**
  * Punto de entrada del worker (§8): arranca pg-boss sobre el mismo PostgreSQL,
@@ -47,9 +48,12 @@ async function main(): Promise<void> {
     try {
       const r = await processDueReminders({ base: prisma, messenger: integrations.messaging });
       if (r.due > 0 || r.failed > 0) {
-        console.log(
-          `[worker] recordatorios: ${r.sent} enviados, ${r.failed} fallidos, ${r.skipped} omitidos (de ${r.due} en ventana)`,
-        );
+        logEvent("job.recordatorios", {
+          enviados: r.sent,
+          fallidos: r.failed,
+          omitidos: r.skipped,
+          enVentana: r.due,
+        });
       }
     } catch (error) {
       console.error("[worker] error procesando recordatorios:", error);
@@ -66,9 +70,12 @@ async function main(): Promise<void> {
     try {
       const r = await generateScheduledReports({ base: prisma, mail: integrations.mail });
       if (r.due > 0) {
-        console.log(
-          `[worker] reportes programados: ${r.sent} enviados, ${r.failed} fallidos, ${r.skipped} omitidos (de ${r.due} programados hoy)`,
-        );
+        logEvent("job.reportes_programados", {
+          enviados: r.sent,
+          fallidos: r.failed,
+          omitidos: r.skipped,
+          programadosHoy: r.due,
+        });
       }
     } catch (error) {
       console.error("[worker] error generando reportes programados:", error);

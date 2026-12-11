@@ -2,6 +2,8 @@ import "server-only";
 
 import { takeFromWindow, type RateDecision, type RateWindow } from "@barberia/core";
 
+import { logEvent } from "./obs";
+
 /**
  * Limitador de tasa en memoria por proceso (MT-7.2). Un `Map` guarda la ventana por clave; la
  * decisión la toma `takeFromWindow` (puro, en core). Suficiente para un nodo; en multi-instancia
@@ -66,6 +68,7 @@ export function enforceReservasLimit(
   if (decision.ok) {
     return null;
   }
+  logEvent("reservas.limitada", { tenantId, accion });
   const retryAfter = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
   return Response.json(
     { error: "Demasiadas solicitudes. Intenta de nuevo en un momento." },

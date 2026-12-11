@@ -1,5 +1,6 @@
 import { createAppointment, findOrCreateCustomer, verifyPhoneCode } from "@barberia/db";
 
+import { logEvent } from "@/lib/obs";
 import { prisma } from "@/lib/prisma";
 import { gateReservas } from "@/lib/reservas-guard";
 
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
       holdToken: body.holdToken,
     });
 
+    logEvent("reservas.confirmada", { tenantId: tenant.id, origen: "WEB" });
     return Response.json({
       id: appointment.id,
       inicio: appointment.inicio.toISOString(),
