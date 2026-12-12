@@ -13,10 +13,12 @@ export function ClientesList({
   clientes,
   query,
   canEdit,
+  canImport = false,
 }: {
   clientes: CustomerListRow[];
   query: string;
   canEdit: boolean;
+  canImport?: boolean;
 }) {
   const router = useRouter();
   const [nuevo, setNuevo] = useState(false);
@@ -34,7 +36,14 @@ export function ClientesList({
         <h1 className="staff-title" style={{ margin: 0 }}>
           Clientes
         </h1>
-        {canEdit && <Button onClick={() => setNuevo(true)}>Nuevo cliente</Button>}
+        <div className="flex items-center gap-2">
+          {canImport && (
+            <Link href="/panel/clientes/importar" className="staff-switch">
+              Importar CSV
+            </Link>
+          )}
+          {canEdit && <Button onClick={() => setNuevo(true)}>Nuevo cliente</Button>}
+        </div>
       </div>
 
       <form onSubmit={buscar} className="flex gap-2">

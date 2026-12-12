@@ -24,6 +24,9 @@ export default async function ClientesPage({
 
   const canEdit =
     session.role === "ADMIN" || session.role === "SUPERADMIN" || session.role === "ASESOR";
+  const canImport = session.role === "ADMIN" || session.role === "SUPERADMIN";
 
-  return <ClientesList clientes={clientes} query={query} canEdit={canEdit} />;
+  return (
+    <ClientesList clientes={clientes} query={query} canEdit={canEdit} canImport={canImport} />
+  );
 }
