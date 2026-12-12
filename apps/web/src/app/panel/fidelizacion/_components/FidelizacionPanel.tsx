@@ -50,6 +50,8 @@ function ConfigCard({ config }: { config: LoyaltyConfig }) {
   const [visitas, setVisitas] = useState(config.visitasActivo);
   const [cada, setCada] = useState(String(config.cortesGratisCada));
   const [cumple, setCumple] = useState(config.cumpleanosActivo);
+  const [winback, setWinback] = useState(config.winbackActivo);
+  const [winbackDias, setWinbackDias] = useState(String(config.winbackDiasInactivo));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   function guardar() {
@@ -59,6 +61,8 @@ function ConfigCard({ config }: { config: LoyaltyConfig }) {
         visitasActivo: visitas,
         cortesGratisCada: Number(cada),
         cumpleanosActivo: cumple,
+        winbackActivo: winback,
+        winbackDiasInactivo: Number(winbackDias),
       });
       setMsg(res.ok ? { ok: true, text: "Configuración guardada." } : { ok: false, text: res.error });
     });
@@ -114,6 +118,37 @@ function ConfigCard({ config }: { config: LoyaltyConfig }) {
             <span>Para clientes con 1 año o más de antigüedad. Válido durante su mes de cumpleaños.</span>
           </span>
         </label>
+
+        <label className="staff-check-row" style={{ borderTop: "1px solid var(--card-line)", paddingTop: 18 }}>
+          <input
+            type="checkbox"
+            className="staff-check"
+            checked={winback}
+            onChange={(e) => setWinback(e.target.checked)}
+          />
+          <span className="staff-check-row__text">
+            <b>Mensaje “te extrañamos”</b>
+            <span>
+              A quien supera su frecuencia habitual sin volver. Solo a clientes que autorizaron
+              promociones. Se envía una vez por ausencia.
+            </span>
+          </span>
+        </label>
+
+        <div className="flex items-center gap-3 pl-7">
+          <Label htmlFor="winbackDias">Inactividad (historial escaso)</Label>
+          <Input
+            id="winbackDias"
+            type="number"
+            min={7}
+            max={365}
+            value={winbackDias}
+            disabled={!winback}
+            onChange={(e) => setWinbackDias(e.target.value)}
+            style={{ width: 90 }}
+          />
+          <span className="staff-muted">días sin volver</span>
+        </div>
 
         <div className="flex items-center gap-3">
           <Button onClick={guardar} disabled={pending}>

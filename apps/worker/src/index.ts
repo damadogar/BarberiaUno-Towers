@@ -5,6 +5,7 @@ import {
   generateScheduledReports,
   processDueRatingRequests,
   processDueReminders,
+  processDueWinback,
 } from "@barberia/db";
 import { createIntegrations } from "@barberia/integrations";
 import { JOB_NAMES, type TestEchoPayload } from "@barberia/jobs";
@@ -119,6 +120,32 @@ async function main(): Promise<void> {
   });
   await boss.schedule(JOB_NAMES.SEND_RATING_REQUESTS, "*/30 * * * *");
   await boss.send(JOB_NAMES.SEND_RATING_REQUESTS, {});
+
+  // --- "Te extrañamos" (§6.4; diario ~08:00 en Bogotá = 13:00 UTC) ---
+  await boss.createQueue(JOB_NAMES.SEND_WINBACK);
+  await boss.work(JOB_NAMES.SEND_WINBACK, async () => {
+    try {
+      const r = await processDueWinback({
+        base: prisma,
+        messenger: integrations.messaging,
+        baseUrlFor: ratingBaseUrl,
+      });
+      if (r.due > 0 || r.failed > 0) {
+        logEvent("job.winback", {
+          barberias: r.tenants,
+          enviados: r.sent,
+          fallidos: r.failed,
+          omitidos: r.skipped,
+          candidatos: r.due,
+        });
+      }
+    } catch (error) {
+      console.error("[worker] error en 'te extrañamos':", error);
+      throw error;
+    }
+  });
+  // NO se corre al arranque (evita reenvíos si el worker reinicia varias veces al día).
+  await boss.schedule(JOB_NAMES.SEND_WINBACK, "0 13 * * *");
 
   // Encola un echo de arranque para verificar el procesamiento de extremo a extremo.
   await boss.send(JOB_NAMES.TEST_ECHO, {

@@ -13,12 +13,18 @@ export interface LoyaltyConfig {
   cortesGratisCada: number;
   /** Beneficio de cumpleaños (corte gratis en su mes) activo. */
   cumpleanosActivo: boolean;
+  /** Mensaje "te extrañamos" activo (solo a clientes que aceptaron marketing). */
+  winbackActivo: boolean;
+  /** Días de inactividad para clientes con historial escaso (<3 visitas). */
+  winbackDiasInactivo: number;
 }
 
 export const DEFAULT_LOYALTY_CONFIG: LoyaltyConfig = {
   visitasActivo: false,
   cortesGratisCada: 10,
   cumpleanosActivo: true,
+  winbackActivo: false,
+  winbackDiasInactivo: 60,
 };
 
 /** Lee la config de fidelización de un blob `configuracion` (tolerante a datos viejos/parciales). */
@@ -26,10 +32,16 @@ export function parseLoyaltyConfig(configuracion: unknown): LoyaltyConfig {
   const root = (configuracion ?? {}) as Record<string, unknown>;
   const l = (root.loyalty ?? {}) as Record<string, unknown>;
   const cada = Number(l.cortesGratisCada);
+  const dias = Number(l.winbackDiasInactivo);
   return {
     visitasActivo: l.visitasActivo === true,
     cortesGratisCada: Number.isInteger(cada) && cada >= 1 ? cada : DEFAULT_LOYALTY_CONFIG.cortesGratisCada,
     cumpleanosActivo: l.cumpleanosActivo !== false, // por defecto true
+    winbackActivo: l.winbackActivo === true,
+    winbackDiasInactivo:
+      Number.isInteger(dias) && dias >= 7 && dias <= 365
+        ? dias
+        : DEFAULT_LOYALTY_CONFIG.winbackDiasInactivo,
   };
 }
 
@@ -51,6 +63,13 @@ export function setLoyaltyConfig(
   if (!Number.isInteger(cfg.cortesGratisCada) || cfg.cortesGratisCada < 1 || cfg.cortesGratisCada > 100) {
     throw new LoyaltyError("“Corte gratis cada” debe ser un número entre 1 y 100.");
   }
+  if (
+    !Number.isInteger(cfg.winbackDiasInactivo) ||
+    cfg.winbackDiasInactivo < 7 ||
+    cfg.winbackDiasInactivo > 365
+  ) {
+    throw new LoyaltyError("Los días de inactividad de “te extrañamos” deben estar entre 7 y 365.");
+  }
   return withTenant(base, tenantId, async (tx) => {
     const t = await tx.tenant.findUnique({
       where: { id: tenantId },
@@ -63,6 +82,8 @@ export function setLoyaltyConfig(
         visitasActivo: cfg.visitasActivo,
         cortesGratisCada: cfg.cortesGratisCada,
         cumpleanosActivo: cfg.cumpleanosActivo,
+        winbackActivo: cfg.winbackActivo,
+        winbackDiasInactivo: cfg.winbackDiasInactivo,
       },
     };
     await tx.tenant.update({

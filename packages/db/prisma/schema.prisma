@@ -442,6 +442,7 @@ model Customer {
   aceptaDatos     Boolean   @default(false)
   aceptaMarketing Boolean   @default(false)
   inasistencias   Int       @default(0)
+  winbackSentAt   DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
 

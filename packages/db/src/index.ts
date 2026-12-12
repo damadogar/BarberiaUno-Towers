@@ -56,6 +56,9 @@ export * from "./habeas-data";
 // Calificación post-servicio (§6.4 / Etapa 4): token firmado, job, contexto y submit.
 export * from "./ratings";
 
+// "Te extrañamos" (§6.4 / Etapa 4): reactivación de clientes inactivos (job).
+export * from "./winback";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 
