@@ -11,6 +11,8 @@ export const JOB_NAMES = {
   SEND_REMINDERS: "reminders.send",
   /** Cron diario de reportes programados (§6.6): genera y entrega por correo a los admins. */
   SEND_SCHEDULED_REPORTS: "reports.scheduled",
+  /** Cron de solicitudes de calificación (§6.4): pide calificar las citas atendidas recientes. */
+  SEND_RATING_REQUESTS: "ratings.request",
 } as const;
 
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];

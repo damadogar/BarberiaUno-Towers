@@ -1,6 +1,11 @@
 import { PgBoss } from "pg-boss";
 
-import { createPrismaClient, generateScheduledReports, processDueReminders } from "@barberia/db";
+import {
+  createPrismaClient,
+  generateScheduledReports,
+  processDueRatingRequests,
+  processDueReminders,
+} from "@barberia/db";
 import { createIntegrations } from "@barberia/integrations";
 import { JOB_NAMES, type TestEchoPayload } from "@barberia/jobs";
 
@@ -84,6 +89,36 @@ async function main(): Promise<void> {
   });
   // Nota: NO se corre al arranque (evita duplicar el envío diario si el worker reinicia).
   await boss.schedule(JOB_NAMES.SEND_SCHEDULED_REPORTS, "0 12 * * *");
+
+  // --- Solicitudes de calificación post-servicio (§6.4; cada 30 min) ---
+  const ratingBaseUrl = (tenant: { dominio: string | null; slug: string }): string =>
+    tenant.dominio
+      ? `${env.PUBLIC_PROTOCOL}://${tenant.dominio}`
+      : `${env.PUBLIC_PROTOCOL}://${tenant.slug}.${env.PUBLIC_ROOT_DOMAIN}`;
+  await boss.createQueue(JOB_NAMES.SEND_RATING_REQUESTS);
+  await boss.work(JOB_NAMES.SEND_RATING_REQUESTS, async () => {
+    try {
+      const r = await processDueRatingRequests({
+        base: prisma,
+        messenger: integrations.messaging,
+        secret: env.BETTER_AUTH_SECRET,
+        baseUrlFor: ratingBaseUrl,
+      });
+      if (r.due > 0 || r.failed > 0) {
+        logEvent("job.calificaciones", {
+          enviadas: r.sent,
+          fallidas: r.failed,
+          omitidas: r.skipped,
+          candidatas: r.due,
+        });
+      }
+    } catch (error) {
+      console.error("[worker] error solicitando calificaciones:", error);
+      throw error;
+    }
+  });
+  await boss.schedule(JOB_NAMES.SEND_RATING_REQUESTS, "*/30 * * * *");
+  await boss.send(JOB_NAMES.SEND_RATING_REQUESTS, {});
 
   // Encola un echo de arranque para verificar el procesamiento de extremo a extremo.
   await boss.send(JOB_NAMES.TEST_ECHO, {

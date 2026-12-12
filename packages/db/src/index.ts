@@ -53,6 +53,9 @@ export * from "./audit";
 // Habeas data / Ley 1581 (MT-7.8): export y borrado de PII por tenant (stub SUPERADMIN).
 export * from "./habeas-data";
 
+// Calificación post-servicio (§6.4 / Etapa 4): token firmado, job, contexto y submit.
+export * from "./ratings";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 

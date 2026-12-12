@@ -15,7 +15,14 @@ function required(name: string): string {
   return value;
 }
 
+const nodeEnv = process.env.NODE_ENV ?? "development";
+
 export const env = {
   DATABASE_URL: required("DATABASE_URL"),
-  NODE_ENV: process.env.NODE_ENV ?? "development",
+  NODE_ENV: nodeEnv,
+  // Para firmar enlaces públicos (p. ej. calificación post-servicio).
+  BETTER_AUTH_SECRET: required("BETTER_AUTH_SECRET"),
+  // Para construir el host público de un tenant sin dominio propio: `<slug>.<root>`.
+  PUBLIC_ROOT_DOMAIN: process.env.PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
+  PUBLIC_PROTOCOL: process.env.PUBLIC_PROTOCOL ?? (nodeEnv === "production" ? "https" : "http"),
 } as const;

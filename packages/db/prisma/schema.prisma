@@ -459,18 +459,19 @@ model Customer {
 // ============================================================
 
 model Appointment {
-  id              String            @id @default(cuid())
-  tenantId        String
-  customerId      String
-  barberId        String
-  serviceId       String
-  inicio          DateTime          @db.Timestamptz(3)
-  fin             DateTime          @db.Timestamptz(3)
-  estado          AppointmentStatus @default(PENDIENTE)
-  origen          AppointmentOrigin
-  estiloElegidoId String?
-  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  id                String            @id @default(cuid())
+  tenantId          String
+  customerId        String
+  barberId          String
+  serviceId         String
+  inicio            DateTime          @db.Timestamptz(3)
+  fin               DateTime          @db.Timestamptz(3)
+  estado            AppointmentStatus @default(PENDIENTE)
+  origen            AppointmentOrigin
+  estiloElegidoId   String?
+  ratingRequestedAt DateTime?         @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
 
   tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   customer      Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
