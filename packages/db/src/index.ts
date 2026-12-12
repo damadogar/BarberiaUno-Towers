@@ -50,6 +50,9 @@ export * from "./staff-invites";
 // Auditoría de denegaciones de acceso (MT-7.7).
 export * from "./audit";
 
+// Habeas data / Ley 1581 (MT-7.8): export y borrado de PII por tenant (stub SUPERADMIN).
+export * from "./habeas-data";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 
