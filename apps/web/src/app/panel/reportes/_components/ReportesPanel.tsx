@@ -51,6 +51,12 @@ export function ReportesPanel({
     router.push(`/panel/reportes?${q.toString()}`);
   }
 
+  function exportHref(formato: "xlsx" | "pdf") {
+    const q = new URLSearchParams({ formato, desde, hasta });
+    if (canFilterBarber && barbero) q.set("barbero", barbero);
+    return `/panel/reportes/export?${q.toString()}`;
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="staff-title" style={{ margin: 0 }}>
@@ -87,6 +93,14 @@ export function ReportesPanel({
             </label>
           )}
           <Button onClick={aplicar}>Aplicar</Button>
+          <div className="flex items-center gap-2" style={{ marginLeft: "auto" }}>
+            <a className="staff-switch" href={exportHref("xlsx")}>
+              Exportar Excel
+            </a>
+            <a className="staff-switch" href={exportHref("pdf")}>
+              Exportar PDF
+            </a>
+          </div>
         </div>
       </div>
 
