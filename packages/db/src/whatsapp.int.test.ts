@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { AgentDecision } from "@barberia/core";
+
 import {
+  buildAgentContext,
   createPrismaClient,
   handleInboundMessage,
   listConversations,
@@ -121,6 +124,13 @@ describe("bandeja de conversaciones (E3.3)", () => {
     expect(soloEsperando.every((c) => c.estado === "ASESOR")).toBe(true);
   });
 
+  it("construye el contexto del agente (sin catálogo = servicios vacíos)", async () => {
+    const ctx = await buildAgentContext(base, tenantId, new Date(), "America/Bogota", "WA Demo");
+    expect(ctx.brandName).toBe("WA Demo");
+    expect(ctx.servicios).toEqual([]);
+    expect(ctx.abiertoAhora).toBe(false);
+  });
+
   it("devuelve solo los correos de ADMIN/ASESOR del tenant para el aviso", async () => {
     await base.user.createMany({
       data: [
@@ -134,5 +144,81 @@ describe("bandeja de conversaciones (E3.3)", () => {
     expect(emails).toContain(`admin-${suffix}@wa.test`);
     expect(emails).toContain(`asesor-${suffix}@wa.test`);
     expect(emails).not.toContain(`barbero-${suffix}@wa.test`);
+  });
+});
+
+describe("agente con IA (E3.4)", () => {
+  const agente = (d: AgentDecision) => async () => d;
+
+  it("'responder' envía el mensaje del modelo y deja el bot activo", async () => {
+    const cel = "+573007770001";
+    const r = await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "¿cuánto vale el corte?",
+      ...ctx,
+      runAgent: agente({ action: "responder", mensaje: "El corte vale $25.000." }),
+    });
+    expect(r.estado).toBe("BOT");
+    expect(r.replies).toEqual(["El corte vale $25.000."]);
+  });
+
+  it("'asesor' deriva a una persona y pausa el bot", async () => {
+    const cel = "+573007770002";
+    const r = await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "quiero hablar con alguien",
+      ...ctx,
+      runAgent: agente({ action: "asesor", mensaje: "Te conecto con el equipo." }),
+    });
+    expect(r.estado).toBe("ASESOR");
+    expect(r.handedOff).toBe(true);
+    expect(r.replies).toEqual(["Te conecto con el equipo."]);
+  });
+
+  it("no llama al agente mientras un asesor atiende (pausa vigente)", async () => {
+    const cel = "+573007770003";
+    // Primer mensaje: deriva a asesor (pausa el bot).
+    await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "asesor",
+      ...ctx,
+      runAgent: agente({ action: "asesor", mensaje: "Ya te atienden." }),
+    });
+    // Segundo mensaje durante la pausa: el agente NO debe ejecutarse y el bot calla.
+    let llamado = false;
+    const r = await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "sigo aquí",
+      ...ctx,
+      runAgent: async () => {
+        llamado = true;
+        return { action: "responder", mensaje: "no debería responder" };
+      },
+    });
+    expect(llamado).toBe(false);
+    expect(r.estado).toBe("ASESOR");
+    expect(r.replies).toEqual([]);
+  });
+
+  it("cae al menú determinista cuando el agente devuelve null", async () => {
+    const cel = "+573007770004";
+    const r = await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "hola",
+      ...ctx,
+      runAgent: async () => null,
+    });
+    expect(r.estado).toBe("BOT");
+    expect(r.replies[0]).toContain("Reservar");
   });
 });

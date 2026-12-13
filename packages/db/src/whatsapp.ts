@@ -1,17 +1,29 @@
 import {
+  type AgentContext,
+  type AgentDecision,
   type BotContext,
+  formatHourLabel,
   localFromUtc,
   routeInbound,
   weekdayOf,
 } from "@barberia/core";
 
 import { Prisma, type PrismaClient } from "../generated/client/index.js";
+import { getBookingCatalog } from "./agenda";
+import { getTenantPublicConfig } from "./tenant-config";
 import { type TenantTransactionClient, withTenant } from "./tenant";
 import {
   advanceBooking,
   type ChatBookingState,
   startBooking,
 } from "./whatsapp-booking";
+
+const HANDOFF_PAUSE_HOURS = 12;
+
+function formatCop(precio: string): string {
+  const n = Math.round(Number(precio));
+  return Number.isFinite(n) ? `$${n.toLocaleString("es-CO")}` : precio;
+}
 
 /**
  * Capa de datos del agente de WhatsApp (E3.1). Resuelve el tenant por número, computa el horario,
@@ -46,6 +58,85 @@ async function computeBusinessOpen(
   return count > 0;
 }
 
+// --- Contexto para el agente con IA (E3.4) ----------------------------------------------------
+
+const DOW_NOMBRE = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const DOW_ORDEN = [1, 2, 3, 4, 5, 6, 0]; // lun→dom
+
+/** Resumen de horario por día (min apertura / max cierre), en orden lun→dom. */
+function resumenHorario(
+  schedules: { diaSemana: number; horaInicio: number; horaFin: number }[],
+): string {
+  const porDia = new Map<number, { min: number; max: number }>();
+  for (const s of schedules) {
+    const cur = porDia.get(s.diaSemana);
+    porDia.set(s.diaSemana, {
+      min: cur ? Math.min(cur.min, s.horaInicio) : s.horaInicio,
+      max: cur ? Math.max(cur.max, s.horaFin) : s.horaFin,
+    });
+  }
+  const partes: string[] = [];
+  for (const d of DOW_ORDEN) {
+    const h = porDia.get(d);
+    if (h) partes.push(`${DOW_NOMBRE[d]} ${formatHourLabel(h.min)}–${formatHourLabel(h.max)}`);
+  }
+  return partes.join(", ");
+}
+
+/** Arma el contexto (servicios, horario, ubicación, abierto ahora) que el modelo recibe por tenant. */
+export async function buildAgentContext(
+  base: PrismaClient,
+  tenantId: string,
+  now: Date,
+  zona: string,
+  brandNameFallback: string,
+): Promise<AgentContext> {
+  const [catalog, schedules, config] = await Promise.all([
+    getBookingCatalog(base, tenantId),
+    withTenant(base, tenantId, (tx) =>
+      tx.barberSchedule.findMany({
+        where: { tenantId },
+        select: { diaSemana: true, horaInicio: true, horaFin: true },
+      }),
+    ),
+    getTenantPublicConfig(base, tenantId).catch(() => null),
+  ]);
+
+  const local = localFromUtc(now, zona);
+  const dowAhora = weekdayOf(local.dateKey);
+  const abiertoAhora = schedules.some(
+    (s) => s.diaSemana === dowAhora && s.horaInicio <= local.minutes && s.horaFin > local.minutes,
+  );
+
+  return {
+    brandName: config?.site.brandName ?? brandNameFallback,
+    servicios: catalog.services.map((s) => ({
+      nombre: s.nombre,
+      precio: formatCop(s.precio),
+      duracionMin: s.duracionMin,
+    })),
+    horario: resumenHorario(schedules),
+    abiertoAhora,
+    direccion: config?.site.addressLine ?? "",
+  };
+}
+
+async function tryRunAgent(
+  input: HandleInboundInput,
+  base: PrismaClient,
+  tenantId: string,
+  now: Date,
+  zona: string,
+): Promise<AgentDecision | null> {
+  if (!input.runAgent) return null;
+  try {
+    const ctx = await buildAgentContext(base, tenantId, now, zona, input.brandName);
+    return await input.runAgent(ctx, input.text);
+  } catch {
+    return null;
+  }
+}
+
 export interface HandleInboundInput {
   base: PrismaClient;
   tenantId: string;
@@ -59,6 +150,13 @@ export interface HandleInboundInput {
   bookingUrl: string;
   handoffPauseHours?: number;
   now?: Date;
+  /**
+   * Agente con IA (E3.4). Si se provee y la conversación no está en un flujo de reserva ni en pausa
+   * de asesor, interpreta el mensaje y decide la acción. Devuelve null para caer al menú determinista
+   * (sin IA, parseo fallido o error). La clave Claude por tenant y la llamada al modelo viven en la
+   * capa de aplicación.
+   */
+  runAgent?: (ctx: AgentContext, text: string) => Promise<AgentDecision | null>;
 }
 
 export interface HandleInboundResult {
@@ -111,7 +209,7 @@ export async function handleInboundMessage(
   const deps = { base, tenantId, celular, now, tz: zona, bookingUrl: input.bookingUrl };
 
   if (flujo) {
-    // Reserva en curso: avanza el flujo (ignora el menú).
+    // Reserva en curso: avanza el flujo (ignora el menú y la IA).
     const r = await advanceBooking(deps, flujo, input.text);
     replies = r.replies;
     nextFlujo = r.nextState;
@@ -126,15 +224,42 @@ export async function handleInboundMessage(
       handoffPauseHours: input.handoffPauseHours,
     };
     const outcome = routeInbound({ estado, pausadoHasta, now, text: input.text }, ctx);
-    estado = outcome.estado;
-    pausadoHasta = outcome.pausadoHasta;
-    handedOff = outcome.handedOff;
-    if (outcome.intent === "RESERVAR") {
-      const r = await startBooking(deps);
-      replies = r.replies;
-      nextFlujo = r.nextState;
+
+    // La IA solo actúa con el bot activo. El router ya resolvió la pausa/reanudación del asesor:
+    // SILENCIO = un asesor está atendiendo (pausa vigente) → el bot calla y no se llama al modelo.
+    const decision =
+      outcome.intent === "SILENCIO" ? null : await tryRunAgent(input, base, tenantId, now, zona);
+
+    if (decision) {
+      // Camino IA (reanuda el bot si venía de una pausa ya vencida).
+      estado = "BOT";
+      pausadoHasta = null;
+      handedOff = false;
+      if (decision.action === "reservar") {
+        const r = await startBooking(deps);
+        const intro = decision.mensaje.trim();
+        replies = intro ? [intro, ...r.replies] : r.replies;
+        nextFlujo = r.nextState;
+      } else if (decision.action === "asesor") {
+        estado = "ASESOR";
+        pausadoHasta = new Date(now.getTime() + (input.handoffPauseHours ?? HANDOFF_PAUSE_HOURS) * 3_600_000);
+        handedOff = true;
+        replies = [decision.mensaje.trim() || "Con gusto, le aviso a una persona del equipo para que te escriba por aquí. 🙌"];
+      } else {
+        replies = [decision.mensaje];
+      }
     } else {
-      replies = outcome.replies;
+      // Camino determinista (sin IA o parseo fallido): menú del router.
+      estado = outcome.estado;
+      pausadoHasta = outcome.pausadoHasta;
+      handedOff = outcome.handedOff;
+      if (outcome.intent === "RESERVAR") {
+        const r = await startBooking(deps);
+        replies = r.replies;
+        nextFlujo = r.nextState;
+      } else {
+        replies = outcome.replies;
+      }
     }
   }
 

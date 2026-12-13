@@ -2,8 +2,15 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import {
+  type AgentContext,
+  type AgentDecision,
+  buildAgentSystemPrompt,
+  parseAgentReply,
+} from "@barberia/core";
 import { getTenantIntegrationSecrets, listStaffEmailsForHandoff } from "@barberia/db";
 import {
+  AnthropicLlmProvider,
   MetaWhatsappProvider,
   type MessagingProvider,
   SimulatedMessagingProvider,
@@ -12,6 +19,12 @@ import {
 import { integrations } from "./integrations";
 import { logEvent } from "./obs";
 import { prisma } from "./prisma";
+
+/** Modelo para el agente de WhatsApp (barato y rápido; sirve para clasificar y redactar breve). */
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-haiku-5-5";
+
+/** Firma del callback de IA que consume `handleInboundMessage`. */
+export type AgentRunner = (ctx: AgentContext, text: string) => Promise<AgentDecision | null>;
 
 /**
  * Proveedor de mensajería **por barbería**: usa el token cifrado del tenant + su Phone Number ID
@@ -27,6 +40,27 @@ export async function messagingForTenant(
     return new MetaWhatsappProvider({ token: secrets.whatsappToken, phoneNumberId });
   }
   return new SimulatedMessagingProvider({ log: true });
+}
+
+/**
+ * Agente con IA **por barbería** (E3.4): usa la clave Claude cifrada del tenant. Si no está
+ * configurada, devuelve undefined → `handleInboundMessage` cae al menú determinista (E3.1/E3.2).
+ * El modelo solo clasifica y redacta respuestas de información; la reserva sigue el paso a paso.
+ */
+export async function agentRunnerForTenant(tenantId: string): Promise<AgentRunner | undefined> {
+  const secrets = await getTenantIntegrationSecrets(prisma, tenantId);
+  if (!secrets.claudeApiKey) return undefined;
+  const llm = new AnthropicLlmProvider({ apiKey: secrets.claudeApiKey, model: CLAUDE_MODEL });
+  return async (ctx, text) => {
+    const clean = text.trim();
+    if (!clean) return null;
+    const result = await llm.complete({
+      system: buildAgentSystemPrompt(ctx),
+      prompt: clean,
+      maxTokens: 400,
+    });
+    return parseAgentReply(result.text);
+  };
 }
 
 /**

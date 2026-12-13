@@ -3,7 +3,12 @@ import { findTenantForWhatsapp, getTenantIntegrationSecrets, handleInboundMessag
 import { logEvent } from "@/lib/obs";
 import { prisma } from "@/lib/prisma";
 import { tenantOrigin } from "@/lib/tenant-origin";
-import { messagingForTenant, notifyHandoff, verifyMetaSignature } from "@/lib/whatsapp";
+import {
+  agentRunnerForTenant,
+  messagingForTenant,
+  notifyHandoff,
+  verifyMetaSignature,
+} from "@/lib/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,6 +90,7 @@ export async function POST(req: Request): Promise<Response> {
 
         const bookingUrl = await tenantOrigin({ slug: tenant.slug, dominio: tenant.dominio });
         const provider = await messagingForTenant(tenant.id, phoneId);
+        const runAgent = await agentRunnerForTenant(tenant.id);
 
         for (const msg of messages) {
           if (msg.type && msg.type !== "text") continue; // E3.1: solo texto; interactivos en E3.3
@@ -100,6 +106,7 @@ export async function POST(req: Request): Promise<Response> {
             waMessageId: msg.id ?? null,
             brandName: tenant.nombre,
             bookingUrl,
+            runAgent,
           });
 
           for (const body of result.replies) {
