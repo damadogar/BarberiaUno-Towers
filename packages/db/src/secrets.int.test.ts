@@ -41,7 +41,7 @@ afterAll(async () => {
 describe("secretos por tenant", () => {
   it("guarda cifrado, lee en claro y reporta estado sin exponer el valor", async () => {
     await setTenantSecret(base, tenantA, SECRET_KEYS.WHATSAPP_TOKEN, "token-A-secreto");
-    await setTenantSecret(base, tenantA, SECRET_KEYS.WHATSAPP_PHONE_ID, "123456789");
+    await setTenantSecret(base, tenantA, SECRET_KEYS.WHATSAPP_APP_SECRET, "app-secret-A");
 
     // En la BD el valor está cifrado (no aparece en claro).
     const raw = await base.tenantSecret.findFirst({
@@ -55,12 +55,12 @@ describe("secretos por tenant", () => {
 
     const status = await getTenantSecretStatus(base, tenantA);
     expect(status[SECRET_KEYS.WHATSAPP_TOKEN]).toBe(true);
-    expect(status[SECRET_KEYS.WHATSAPP_PHONE_ID]).toBe(true);
+    expect(status[SECRET_KEYS.WHATSAPP_APP_SECRET]).toBe(true);
     expect(status[SECRET_KEYS.CLAUDE_API_KEY]).toBe(false);
 
     const resolved = await getTenantIntegrationSecrets(base, tenantA);
     expect(resolved.whatsappToken).toBe("token-A-secreto");
-    expect(resolved.whatsappPhoneId).toBe("123456789");
+    expect(resolved.whatsappAppSecret).toBe("app-secret-A");
     expect(resolved.claudeApiKey).toBeNull();
   });
 

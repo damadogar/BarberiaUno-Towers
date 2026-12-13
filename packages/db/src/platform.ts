@@ -85,6 +85,7 @@ export interface TenantDetail {
   slug: string;
   dominio: string | null;
   zonaHoraria: string;
+  whatsappPhoneId: string | null;
   activo: boolean;
   plan: PlanId;
   suscripcion: {
@@ -108,6 +109,7 @@ export async function getTenantDetail(
       slug: true,
       dominio: true,
       zonaHoraria: true,
+      whatsappPhoneId: true,
       activo: true,
       plan: true,
       subscription: {
@@ -139,6 +141,7 @@ export async function getTenantDetail(
     slug: t.slug,
     dominio: t.dominio,
     zonaHoraria: t.zonaHoraria,
+    whatsappPhoneId: t.whatsappPhoneId,
     activo: t.activo,
     plan,
     suscripcion: t.subscription
@@ -264,15 +267,49 @@ export async function createTenant(base: PrismaClient, input: CreateTenantInput)
 export async function updateTenantBasics(
   base: PrismaClient,
   tenantId: string,
-  input: { nombre: string; zonaHoraria: string; dominio: string | null },
+  input: {
+    nombre: string;
+    zonaHoraria: string;
+    dominio: string | null;
+    whatsappPhoneId?: string | null;
+  },
 ): Promise<void> {
   const nombre = input.nombre.trim();
   if (nombre.length < 2) throw new PlatformError("El nombre de la barbería es obligatorio.");
   const dominio = input.dominio?.trim() ? input.dominio.trim().toLowerCase() : null;
-  await base.tenant.update({
-    where: { id: tenantId },
-    data: { nombre, zonaHoraria: input.zonaHoraria.trim() || "America/Bogota", dominio },
-  });
+  // Phone Number ID de la Cloud API: identificador para enrutar los webhooks de WhatsApp al tenant.
+  // Es único; solo dígitos. Vacío → null (desconecta el enrutado por número).
+  const phoneRaw = input.whatsappPhoneId?.trim() ?? "";
+  if (phoneRaw !== "" && !/^\d{6,20}$/.test(phoneRaw)) {
+    throw new PlatformError("El Phone Number ID de WhatsApp debe ser numérico.");
+  }
+  const whatsappPhoneId = phoneRaw === "" ? null : phoneRaw;
+  try {
+    await base.tenant.update({
+      where: { id: tenantId },
+      data: {
+        nombre,
+        zonaHoraria: input.zonaHoraria.trim() || "America/Bogota",
+        dominio,
+        whatsappPhoneId,
+      },
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) {
+      throw new PlatformError("Ese dominio o Phone Number ID ya está en uso por otra barbería.");
+    }
+    throw e;
+  }
+}
+
+/** True si el error de Prisma es una violación de restricción única (P2002). */
+function isUniqueViolation(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    "code" in e &&
+    (e as { code?: unknown }).code === "P2002"
+  );
 }
 
 /**

@@ -62,6 +62,9 @@ export * from "./winback";
 // Secretos por barbería (E3.0): credenciales de integraciones cifradas en reposo.
 export * from "./secrets";
 
+// Agente de WhatsApp (E3.1): enrutado por número, máquina de conversación y logs.
+export * from "./whatsapp";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 

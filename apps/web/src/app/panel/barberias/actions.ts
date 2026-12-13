@@ -106,7 +106,12 @@ export async function createTenantAction(input: {
 
 export async function updateTenantBasicsAction(
   tenantId: string,
-  input: { nombre: string; zonaHoraria: string; dominio: string | null },
+  input: {
+    nombre: string;
+    zonaHoraria: string;
+    dominio: string | null;
+    whatsappPhoneId?: string | null;
+  },
 ): Promise<ActionResult> {
   if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
   try {

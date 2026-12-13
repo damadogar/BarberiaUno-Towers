@@ -336,6 +336,7 @@ function DatosCard({ detail }: { detail: TenantDetail }) {
   const [nombre, setNombre] = useState(detail.nombre);
   const [zonaHoraria, setZonaHoraria] = useState(detail.zonaHoraria);
   const [dominio, setDominio] = useState(detail.dominio ?? "");
+  const [whatsappPhoneId, setWhatsappPhoneId] = useState(detail.whatsappPhoneId ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -346,6 +347,7 @@ function DatosCard({ detail }: { detail: TenantDetail }) {
         nombre,
         zonaHoraria,
         dominio: dominio.trim() ? dominio.trim() : null,
+        whatsappPhoneId: whatsappPhoneId.trim() ? whatsappPhoneId.trim() : null,
       });
       if (r.ok) {
         setMsg({ ok: true, text: "Datos actualizados." });
@@ -375,6 +377,15 @@ function DatosCard({ detail }: { detail: TenantDetail }) {
               value={dominio}
               onChange={(e) => setDominio(e.target.value)}
               placeholder="barberiacentro.com"
+            />
+          </label>
+          <label className="staff-field" style={{ minWidth: 200 }}>
+            <span className="staff-label">WhatsApp · Phone Number ID</span>
+            <Input
+              value={whatsappPhoneId}
+              onChange={(e) => setWhatsappPhoneId(e.target.value)}
+              placeholder="123456789012345"
+              inputMode="numeric"
             />
           </label>
           <Button onClick={guardar} disabled={pending}>

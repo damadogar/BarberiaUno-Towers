@@ -9,14 +9,14 @@ import { deleteTenantSecretAction, setTenantSecretAction } from "../../actions";
 // Literales de clave (no se importa el módulo de cifrado del servidor en el cliente).
 const CAMPOS = [
   {
-    clave: "whatsapp_phone_id",
-    label: "WhatsApp · Phone Number ID",
-    help: "ID del número en la Cloud API de Meta.",
-  },
-  {
     clave: "whatsapp_token",
     label: "WhatsApp · Token permanente",
-    help: "Token de la app de WhatsApp (Meta). Se guarda cifrado.",
+    help: "Token de la app de WhatsApp (Meta). Se guarda cifrado. El Phone Number ID se configura arriba, en los datos de la barbería.",
+  },
+  {
+    clave: "whatsapp_app_secret",
+    label: "WhatsApp · App Secret (opcional)",
+    help: "Para verificar la firma de los webhooks entrantes de Meta.",
   },
   { clave: "claude_api_key", label: "Claude · API Key", help: "Para el asesor de estilo con IA." },
 ] as const;

@@ -16,10 +16,13 @@ export class SecretError extends Error {
   }
 }
 
-/** Claves de secreto admitidas. */
+/**
+ * Claves de secreto admitidas. El **Phone Number ID** NO va aquí: es un identificador de enrutado
+ * (no secreto) y vive en `Tenant.whatsappPhoneId` (columna única, consultable por el webhook).
+ */
 export const SECRET_KEYS = {
   WHATSAPP_TOKEN: "whatsapp_token",
-  WHATSAPP_PHONE_ID: "whatsapp_phone_id",
+  WHATSAPP_APP_SECRET: "whatsapp_app_secret",
   CLAUDE_API_KEY: "claude_api_key",
 } as const;
 
@@ -158,7 +161,7 @@ export function getTenantSecretStatus(
 
 export interface TenantIntegrationSecrets {
   whatsappToken: string | null;
-  whatsappPhoneId: string | null;
+  whatsappAppSecret: string | null;
   claudeApiKey: string | null;
 }
 
@@ -176,7 +179,7 @@ export function getTenantIntegrationSecrets(
     };
     return {
       whatsappToken: get(SECRET_KEYS.WHATSAPP_TOKEN),
-      whatsappPhoneId: get(SECRET_KEYS.WHATSAPP_PHONE_ID),
+      whatsappAppSecret: get(SECRET_KEYS.WHATSAPP_APP_SECRET),
       claudeApiKey: get(SECRET_KEYS.CLAUDE_API_KEY),
     };
   });
