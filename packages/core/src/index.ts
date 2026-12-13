@@ -8,5 +8,6 @@ export * from "./customers-csv";
 export * from "./features";
 export * from "./scheduling";
 export * from "./tenant";
+export * from "./whatsapp/booking-input";
 export * from "./whatsapp/router";
 export * from "./winback";

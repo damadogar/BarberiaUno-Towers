@@ -30,6 +30,8 @@ export interface InboundTurn {
   text: string;
 }
 
+export type BotIntent = "MENU" | "RESERVAR" | "INFO" | "PRECIOS" | "ASESOR" | "SILENCIO";
+
 export interface RouterOutcome {
   estado: ConversationStateId;
   pausadoHasta: Date | null;
@@ -37,6 +39,8 @@ export interface RouterOutcome {
   replies: string[];
   /** Si en este turno se pidió un asesor (para notificar al panel). */
   handedOff: boolean;
+  /** Intención detectada. El manejador usa RESERVAR para iniciar el flujo de reserva por chat. */
+  intent: BotIntent;
 }
 
 /** Normaliza para comparar: minúsculas, sin acentos ni signos, espacios colapsados. */
@@ -76,10 +80,6 @@ function menu(ctx: BotContext): string {
   ].join("\n");
 }
 
-function reservarReply(ctx: BotContext): string {
-  return `Para reservar elige servicio, barbero y hora aquí 👉 ${ctx.bookingUrl}\nToma menos de un minuto y recibes la confirmación por aquí.`;
-}
-
 function infoReply(ctx: BotContext): string {
   const estado = ctx.businessOpen ? "Estamos abiertos ahora." : "Ahora mismo estamos cerrados.";
   return `${estado}\nPuedes ver horarios, ubicación y reservar en ${ctx.bookingUrl}.`;
@@ -104,7 +104,13 @@ export function routeInbound(turn: InboundTurn, ctx: BotContext): RouterOutcome 
 
   // En modo asesor vigente, el bot calla (lo atiende una persona).
   if (estadoEfectivo === "ASESOR") {
-    return { estado: "ASESOR", pausadoHasta: turn.pausadoHasta, replies: [], handedOff: false };
+    return {
+      estado: "ASESOR",
+      pausadoHasta: turn.pausadoHasta,
+      replies: [],
+      handedOff: false,
+      intent: "SILENCIO",
+    };
   }
 
   // Petición de asesor → handoff + pausa del bot.
@@ -118,25 +124,26 @@ export function routeInbound(turn: InboundTurn, ctx: BotContext): RouterOutcome 
         "Con gusto. Le aviso a una persona del equipo para que te escriba por aquí. 🙌\nMientras tanto, si quieres puedes reservar en línea cuando gustes.",
       ],
       handedOff: true,
+      intent: "ASESOR",
     };
   }
 
-  // Opciones del menú (bot).
+  // Opciones del menú (bot). Reservar inicia el flujo por chat (el manejador lo arranca).
   if (matchesAny(text, KW_RESERVAR)) {
-    return base("BOT", [reservarReply(ctx)]);
+    return base("BOT", [], "RESERVAR");
   }
   if (matchesAny(text, KW_INFO)) {
-    return base("BOT", [infoReply(ctx)]);
+    return base("BOT", [infoReply(ctx)], "INFO");
   }
   if (matchesAny(text, KW_PRECIOS)) {
-    return base("BOT", [preciosReply(ctx)]);
+    return base("BOT", [preciosReply(ctx)], "PRECIOS");
   }
 
   // Saludo / desconocido → menú.
   void KW_SALUDO;
-  return base("BOT", [menu(ctx)]);
+  return base("BOT", [menu(ctx)], "MENU");
 }
 
-function base(estado: ConversationStateId, replies: string[]): RouterOutcome {
-  return { estado, pausadoHasta: null, replies, handedOff: false };
+function base(estado: ConversationStateId, replies: string[], intent: BotIntent): RouterOutcome {
+  return { estado, pausadoHasta: null, replies, handedOff: false, intent };
 }

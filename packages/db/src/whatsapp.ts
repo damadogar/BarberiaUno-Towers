@@ -5,8 +5,13 @@ import {
   weekdayOf,
 } from "@barberia/core";
 
-import type { PrismaClient } from "../generated/client/index.js";
+import { Prisma, type PrismaClient } from "../generated/client/index.js";
 import { type TenantTransactionClient, withTenant } from "./tenant";
+import {
+  advanceBooking,
+  type ChatBookingState,
+  startBooking,
+} from "./whatsapp-booking";
 
 /**
  * Capa de datos del agente de WhatsApp (E3.1). Resuelve el tenant por número, computa el horario,
@@ -65,86 +70,103 @@ export interface HandleInboundResult {
 }
 
 /**
- * Procesa un mensaje entrante: upsert de la conversación, corre la máquina de estados, persiste el
- * nuevo estado y registra metadatos (entrada + cada salida). Devuelve las respuestas a enviar.
- * Idempotente por `waMessageId`.
+ * Procesa un mensaje entrante: upsert de la conversación, corre la máquina de estados (menú o
+ * reserva paso a paso), persiste el nuevo estado + el flujo de reserva, y registra metadatos
+ * (entrada + cada salida; sin el cuerpo). Idempotente por `waMessageId`.
+ *
+ * La reserva por chat llama al API de reservas (cada paso abre su propia transacción de tenant),
+ * por eso NO se envuelve todo en una sola transacción: se leen datos, se decide, y al final se
+ * persiste estado + logs en una transacción aparte.
  */
-export function handleInboundMessage(input: HandleInboundInput): Promise<HandleInboundResult> {
+export async function handleInboundMessage(
+  input: HandleInboundInput,
+): Promise<HandleInboundResult> {
   const now = input.now ?? new Date();
-  return withTenant(input.base, input.tenantId, async (tx) => {
-    // Idempotencia: si ya registramos este waMessageId, no reprocesar.
-    if (input.waMessageId) {
-      const existing = await tx.messageLog.findUnique({ where: { waMessageId: input.waMessageId } });
-      if (existing) {
-        return { replies: [], estado: "BOT", handedOff: false, duplicate: true };
-      }
-    }
+  const { base, tenantId, celular } = input;
 
-    const tenant = await tx.tenant.findUnique({
-      where: { id: input.tenantId },
-      select: { zonaHoraria: true },
-    });
-    const zona = tenant?.zonaHoraria ?? "America/Bogota";
-    const businessOpen = await computeBusinessOpen(tx, input.tenantId, now, zona);
+  // Idempotencia: si ya registramos este waMessageId, no reprocesar.
+  if (input.waMessageId) {
+    const dup = await withTenant(base, tenantId, (tx) =>
+      tx.messageLog.findUnique({ where: { waMessageId: input.waMessageId! } }),
+    );
+    if (dup) return { replies: [], estado: "BOT", handedOff: false, duplicate: true };
+  }
 
-    let convo = await tx.conversation.findFirst({
-      where: { tenantId: input.tenantId, celular: input.celular },
-    });
-    if (!convo) {
-      convo = await tx.conversation.create({
-        data: { tenantId: input.tenantId, celular: input.celular, estado: "BOT" },
-      });
-    }
+  // Carga/crea la conversación y lee la zona horaria.
+  const loaded = await withTenant(base, tenantId, async (tx) => {
+    let c = await tx.conversation.findFirst({ where: { tenantId, celular } });
+    if (!c) c = await tx.conversation.create({ data: { tenantId, celular, estado: "BOT" } });
+    const t = await tx.tenant.findUnique({ where: { id: tenantId }, select: { zonaHoraria: true } });
+    return { convo: c, zona: t?.zonaHoraria ?? "America/Bogota" };
+  });
+  const { convo, zona } = loaded;
+  const flujo = (convo.flujoReserva as unknown as ChatBookingState | null) ?? null;
 
+  let replies: string[] = [];
+  let estado: "BOT" | "ASESOR" = convo.estado;
+  let pausadoHasta: Date | null = convo.pausadoHasta;
+  let handedOff = false;
+  let nextFlujo: ChatBookingState | null = flujo;
+
+  const deps = { base, tenantId, celular, now, tz: zona, bookingUrl: input.bookingUrl };
+
+  if (flujo) {
+    // Reserva en curso: avanza el flujo (ignora el menú).
+    const r = await advanceBooking(deps, flujo, input.text);
+    replies = r.replies;
+    nextFlujo = r.nextState;
+  } else {
+    const businessOpen = await withTenant(base, tenantId, (tx) =>
+      computeBusinessOpen(tx, tenantId, now, zona),
+    );
     const ctx: BotContext = {
       brandName: input.brandName,
       bookingUrl: input.bookingUrl,
       businessOpen,
       handoffPauseHours: input.handoffPauseHours,
     };
-    const outcome = routeInbound(
-      { estado: convo.estado, pausadoHasta: convo.pausadoHasta, now, text: input.text },
-      ctx,
-    );
+    const outcome = routeInbound({ estado, pausadoHasta, now, text: input.text }, ctx);
+    estado = outcome.estado;
+    pausadoHasta = outcome.pausadoHasta;
+    handedOff = outcome.handedOff;
+    if (outcome.intent === "RESERVAR") {
+      const r = await startBooking(deps);
+      replies = r.replies;
+      nextFlujo = r.nextState;
+    } else {
+      replies = outcome.replies;
+    }
+  }
 
+  // Persiste estado + flujo + metadatos de los mensajes.
+  await withTenant(base, tenantId, async (tx) => {
     await tx.conversation.update({
       where: { id: convo.id },
       data: {
-        estado: outcome.estado,
-        pausadoHasta: outcome.pausadoHasta,
+        estado,
+        pausadoHasta,
         ultimoMensajeCliente: now,
+        flujoReserva:
+          nextFlujo === null ? Prisma.DbNull : (nextFlujo as unknown as Prisma.InputJsonValue),
       },
     });
-
-    // Metadatos del mensaje entrante (sin cuerpo).
     await tx.messageLog.create({
       data: {
-        tenantId: input.tenantId,
+        tenantId,
         conversationId: convo.id,
         direccion: "ENTRANTE",
         tipo: "TEXTO",
         waMessageId: input.waMessageId ?? null,
       },
     });
-    // Un registro por respuesta saliente (sin cuerpo).
-    for (let i = 0; i < outcome.replies.length; i++) {
+    for (let i = 0; i < replies.length; i++) {
       await tx.messageLog.create({
-        data: {
-          tenantId: input.tenantId,
-          conversationId: convo.id,
-          direccion: "SALIENTE",
-          tipo: "TEXTO",
-        },
+        data: { tenantId, conversationId: convo.id, direccion: "SALIENTE", tipo: "TEXTO" },
       });
     }
-
-    return {
-      replies: outcome.replies,
-      estado: outcome.estado,
-      handedOff: outcome.handedOff,
-      duplicate: false,
-    };
   });
+
+  return { replies, estado, handedOff, duplicate: false };
 }
 
 /** Reanuda el bot en una conversación (p. ej. cuando el asesor termina de atender). */

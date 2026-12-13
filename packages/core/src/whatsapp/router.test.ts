@@ -26,10 +26,10 @@ describe("router de conversación de WhatsApp", () => {
     expect(r.replies[0]).toContain("Reservar");
   });
 
-  it("responde con el enlace de reserva a '1' o 'quiero una cita'", () => {
+  it("marca intención RESERVAR a '1' o 'quiero una cita' (el flujo lo arranca el manejador)", () => {
     for (const text of ["1", "quiero una cita", "Agendar"]) {
       const r = routeInbound(turn({ text }), ctx);
-      expect(r.replies[0]).toContain(ctx.bookingUrl);
+      expect(r.intent).toBe("RESERVAR");
       expect(r.handedOff).toBe(false);
     }
   });
@@ -73,17 +73,17 @@ describe("router de conversación de WhatsApp", () => {
     expect(r.replies[0]).toContain("Reservar");
   });
 
-  it("fuera de horario sigue ofreciendo reservar en línea", () => {
+  it("fuera de horario el menú avisa que está cerrado", () => {
     const r = routeInbound(turn({ text: "hola" }), { ...ctx, businessOpen: false });
     expect(r.replies[0]).toContain("cerrados");
     const r2 = routeInbound(turn({ text: "reservar" }), { ...ctx, businessOpen: false });
-    expect(r2.replies[0]).toContain(ctx.bookingUrl);
+    expect(r2.intent).toBe("RESERVAR");
   });
 
   it("prioriza reservar sobre 'ayuda' cuando el texto pide cita", () => {
     const r = routeInbound(turn({ text: "ayuda para reservar una cita" }), ctx);
     expect(r.estado).toBe("BOT");
     expect(r.handedOff).toBe(false);
-    expect(r.replies[0]).toContain(ctx.bookingUrl);
+    expect(r.intent).toBe("RESERVAR");
   });
 });

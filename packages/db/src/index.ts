@@ -64,6 +64,8 @@ export * from "./secrets";
 
 // Agente de WhatsApp (E3.1): enrutado por número, máquina de conversación y logs.
 export * from "./whatsapp";
+// Reserva paso a paso por chat (E3.2): motor de flujo sobre el API de reservas.
+export * from "./whatsapp-booking";
 
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";

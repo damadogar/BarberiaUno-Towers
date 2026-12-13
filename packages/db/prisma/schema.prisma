@@ -623,6 +623,8 @@ model Conversation {
   estado               ConversationState @default(BOT)
   pausadoHasta         DateTime?         @db.Timestamptz(3)
   ultimoMensajeCliente DateTime?         @db.Timestamptz(3)
+  // Estado de la reserva paso a paso por chat (E3.2); null = sin flujo activo. No es PII de mensajes.
+  flujoReserva         Json?
   createdAt            DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
 
