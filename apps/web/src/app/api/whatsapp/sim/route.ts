@@ -2,6 +2,7 @@ import { handleInboundMessage } from "@barberia/db";
 
 import { prisma } from "@/lib/prisma";
 import { tenantOrigin } from "@/lib/tenant-origin";
+import { notifyHandoff } from "@/lib/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,10 @@ export async function POST(req: Request): Promise<Response> {
     brandName: tenant.nombre,
     bookingUrl,
   });
+
+  if (result.handedOff) {
+    await notifyHandoff({ tenantId: tenant.id, brandName: tenant.nombre, celular });
+  }
 
   return Response.json({
     tenant: tenant.slug,

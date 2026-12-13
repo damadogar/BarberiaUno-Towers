@@ -14,6 +14,8 @@ export interface NavItem {
 const ALL: StaffRole[] = [...STAFF_ROLES];
 const ADMINS: StaffRole[] = ["SUPERADMIN", "ADMIN"];
 const SUPER: StaffRole[] = ["SUPERADMIN"];
+/** Personal que atiende clientes por WhatsApp. */
+const ATIENDEN: StaffRole[] = ["ADMIN", "ASESOR"];
 
 /** Navegación del panel. El gating real combina feature habilitada + rol permitido. */
 export const NAV_ITEMS: NavItem[] = [
@@ -22,6 +24,12 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Agenda", href: "/panel/agenda", feature: FEATURES.AGENDA, roles: ALL },
   { label: "Barberos", href: "/panel/barberos", roles: ADMINS },
   { label: "Clientes", href: "/panel/clientes", feature: FEATURES.AGENDA, roles: ALL },
+  {
+    label: "Conversaciones",
+    href: "/panel/conversaciones",
+    feature: FEATURES.WHATSAPP_AGENT,
+    roles: ATIENDEN,
+  },
   { label: "Fidelización", href: "/panel/fidelizacion", feature: FEATURES.LOYALTY, roles: ADMINS },
   {
     label: "Reportes",

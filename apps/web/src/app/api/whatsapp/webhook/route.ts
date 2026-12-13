@@ -3,7 +3,7 @@ import { findTenantForWhatsapp, getTenantIntegrationSecrets, handleInboundMessag
 import { logEvent } from "@/lib/obs";
 import { prisma } from "@/lib/prisma";
 import { tenantOrigin } from "@/lib/tenant-origin";
-import { messagingForTenant, verifyMetaSignature } from "@/lib/whatsapp";
+import { messagingForTenant, notifyHandoff, verifyMetaSignature } from "@/lib/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,6 +104,9 @@ export async function POST(req: Request): Promise<Response> {
 
           for (const body of result.replies) {
             await provider.sendText({ to: from, body });
+          }
+          if (result.handedOff) {
+            await notifyHandoff({ tenantId: tenant.id, brandName: tenant.nombre, celular: from });
           }
           logEvent("whatsapp.entrante", {
             tenantId: tenant.id,

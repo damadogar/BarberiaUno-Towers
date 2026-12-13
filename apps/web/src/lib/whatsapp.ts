@@ -2,13 +2,15 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { getTenantIntegrationSecrets } from "@barberia/db";
+import { getTenantIntegrationSecrets, listStaffEmailsForHandoff } from "@barberia/db";
 import {
   MetaWhatsappProvider,
   type MessagingProvider,
   SimulatedMessagingProvider,
 } from "@barberia/integrations";
 
+import { integrations } from "./integrations";
+import { logEvent } from "./obs";
 import { prisma } from "./prisma";
 
 /**
@@ -47,4 +49,40 @@ export function verifyMetaSignature(
   const b = Buffer.from(got, "hex");
   if (a.length !== b.length) return { verified: false, skipped: false };
   return { verified: timingSafeEqual(a, b), skipped: false };
+}
+
+/**
+ * Avisa al equipo (ADMIN/ASESOR) por correo cuando un cliente pide un asesor (handoff). El bot queda
+ * en pausa y la conversación aparece "esperando atención" en la bandeja del panel. En desarrollo el
+ * correo se simula (ver `integrations`). No rompe el flujo si un envío falla.
+ */
+export async function notifyHandoff(opts: {
+  tenantId: string;
+  brandName: string;
+  celular: string;
+}): Promise<number> {
+  const staff = await listStaffEmailsForHandoff(prisma, opts.tenantId);
+  let sent = 0;
+  for (const s of staff) {
+    try {
+      await integrations.mail.send({
+        to: s.email,
+        subject: `Un cliente pidió atención por WhatsApp — ${opts.brandName}`,
+        html:
+          `<p>Hola ${s.name}:</p>` +
+          `<p>El cliente <b>${opts.celular}</b> solicitó hablar con un asesor por WhatsApp. ` +
+          `El bot quedó en pausa.</p>` +
+          `<p>Abre la <b>bandeja de conversaciones</b> del panel para atenderlo; al terminar, usa ` +
+          `“Retomar bot”.</p>`,
+        text:
+          `El cliente ${opts.celular} pidió un asesor por WhatsApp. El bot quedó en pausa. ` +
+          `Atiéndelo desde la bandeja de conversaciones del panel.`,
+      });
+      sent++;
+    } catch {
+      // Un correo que falla no debe tumbar la atención; se registra agregado abajo.
+    }
+  }
+  logEvent("whatsapp.handoff_aviso", { tenantId: opts.tenantId, destinatarios: staff.length, enviados: sent });
+  return sent;
 }

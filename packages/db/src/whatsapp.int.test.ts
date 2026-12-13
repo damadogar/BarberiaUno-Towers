@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createPrismaClient, handleInboundMessage, resumeBotConversation } from "./index";
+import {
+  createPrismaClient,
+  handleInboundMessage,
+  listConversations,
+  listStaffEmailsForHandoff,
+  resumeBotConversation,
+} from "./index";
 import type { PrismaClient } from "../generated/client/index.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -97,5 +103,36 @@ describe("handleInboundMessage", () => {
     expect(r2.replies).toHaveLength(0);
     // No se registró nada nuevo.
     expect(await base.messageLog.count({ where: { tenantId } })).toBe(mid);
+  });
+});
+
+describe("bandeja de conversaciones (E3.3)", () => {
+  it("lista las conversaciones con las que esperan asesor primero", async () => {
+    // `celular` quedó en BOT (se reanudó); `otro` en BOT. Dejamos uno esperando asesor.
+    await handleInboundMessage({ base, tenantId, celular, text: "asesor", ...ctx });
+
+    const rows = await listConversations(base, tenantId, { limit: 50 });
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    // El primero debe ser el que espera asesor.
+    expect(rows[0]?.estado).toBe("ASESOR");
+    expect(rows[0]?.celular).toBe(celular);
+
+    const soloEsperando = await listConversations(base, tenantId, { estado: "ASESOR" });
+    expect(soloEsperando.every((c) => c.estado === "ASESOR")).toBe(true);
+  });
+
+  it("devuelve solo los correos de ADMIN/ASESOR del tenant para el aviso", async () => {
+    await base.user.createMany({
+      data: [
+        { tenantId, name: "Ana Admin", email: `admin-${suffix}@wa.test`, role: "ADMIN" },
+        { tenantId, name: "Aldo Asesor", email: `asesor-${suffix}@wa.test`, role: "ASESOR" },
+        { tenantId, name: "Beto Barbero", email: `barbero-${suffix}@wa.test`, role: "BARBERO" },
+      ],
+    });
+    const correos = await listStaffEmailsForHandoff(base, tenantId);
+    const emails = correos.map((c) => c.email);
+    expect(emails).toContain(`admin-${suffix}@wa.test`);
+    expect(emails).toContain(`asesor-${suffix}@wa.test`);
+    expect(emails).not.toContain(`barbero-${suffix}@wa.test`);
   });
 });

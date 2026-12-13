@@ -363,6 +363,12 @@
   color: var(--ink-2);
   background: var(--card-bg);
 }
+/* Estado de atención (vino solo para estados, nunca decorativo). */
+.staff-chip[data-estado="alerta"] {
+  color: var(--vino-ink);
+  border-color: var(--vino-strong);
+  background: var(--vino-bg);
+}
 .staff-metric {
   font-family: var(--font-head);
   font-weight: 400;

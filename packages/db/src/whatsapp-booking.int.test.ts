@@ -46,32 +46,37 @@ async function send(celular: string, text: string) {
   return handleInboundMessage({ base, tenantId, celular, text, ...common });
 }
 
+/** Primera respuesta del bot (los índices son `string | undefined` con noUncheckedIndexedAccess). */
+function first(r: { replies: string[] }): string {
+  return r.replies[0] ?? "";
+}
+
 describe("reserva paso a paso por chat", () => {
   it("completa el flujo y crea la cita (origen WHATSAPP)", async () => {
     const cel = "+573001110000";
 
     const r1 = await send(cel, "reservar");
-    expect(r1.replies[0]).toContain("Corte clásico");
+    expect(first(r1)).toContain("Corte clásico");
 
     const r2 = await send(cel, "1"); // elige el servicio
-    expect(r2.replies[0]).toContain("Diego Luna");
-    expect(r2.replies[0].toLowerCase()).toContain("cualquiera");
+    expect(first(r2)).toContain("Diego Luna");
+    expect(first(r2).toLowerCase()).toContain("cualquiera");
 
     const r3 = await send(cel, "1"); // elige el barbero
-    expect(r3.replies[0].toLowerCase()).toContain("día");
+    expect(first(r3).toLowerCase()).toContain("día");
 
     const r4 = await send(cel, "mañana"); // elige el día
-    expect(r4.replies[0]).toMatch(/a\.\s?m\.|p\.\s?m\./);
+    expect(first(r4)).toMatch(/a\.\s?m\.|p\.\s?m\./);
 
     const r5 = await send(cel, "1"); // elige la hora → nuevo cliente, pide nombre
-    expect(r5.replies[0].toLowerCase()).toContain("nombre");
+    expect(first(r5).toLowerCase()).toContain("nombre");
 
     const r6 = await send(cel, "Juan Pérez"); // da el nombre → resumen
-    expect(r6.replies[0]).toContain("Confirmemos");
-    expect(r6.replies[0]).toContain("Corte clásico");
+    expect(first(r6)).toContain("Confirmemos");
+    expect(first(r6)).toContain("Corte clásico");
 
     const r7 = await send(cel, "sí"); // confirma
-    expect(r7.replies[0]).toContain("Juan");
+    expect(first(r7)).toContain("Juan");
 
     const citas = await base.appointment.count({ where: { tenantId, origen: "WHATSAPP" } });
     expect(citas).toBe(1);
@@ -85,7 +90,7 @@ describe("reserva paso a paso por chat", () => {
     const cel = "+573002220000";
     await send(cel, "reservar");
     const r = await send(cel, "cancelar");
-    expect(r.replies[0].toLowerCase()).toContain("cancel");
+    expect(first(r).toLowerCase()).toContain("cancel");
     const convo = await base.conversation.findFirst({ where: { tenantId, celular: cel } });
     expect(convo?.flujoReserva).toBeNull();
   });

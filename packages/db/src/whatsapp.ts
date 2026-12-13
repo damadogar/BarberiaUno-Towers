@@ -183,3 +183,60 @@ export function resumeBotConversation(
     return { ok: true as const };
   });
 }
+
+// --- Bandeja de conversaciones (E3.3) ---------------------------------------------------------
+
+export interface ConversationRow {
+  id: string;
+  celular: string;
+  estado: "BOT" | "ASESOR";
+  /** Hasta cuándo el bot está en pausa (handoff a asesor). */
+  pausadoHasta: Date | null;
+  ultimoMensajeCliente: Date | null;
+  updatedAt: Date;
+  /** true si hay una reserva paso a paso en curso. */
+  enReserva: boolean;
+}
+
+/**
+ * Lista las conversaciones de la barbería para la bandeja del panel. Las que esperan asesor
+ * (estado ASESOR) van primero; luego por actividad más reciente. Sin cuerpos de mensajes.
+ */
+export function listConversations(
+  base: PrismaClient,
+  tenantId: string,
+  opts: { estado?: "BOT" | "ASESOR"; limit?: number } = {},
+): Promise<ConversationRow[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 100, 1), 300);
+  return withTenant(base, tenantId, async (tx) => {
+    const rows = await tx.conversation.findMany({
+      where: { tenantId, ...(opts.estado ? { estado: opts.estado } : {}) },
+      orderBy: [{ estado: "desc" }, { ultimoMensajeCliente: "desc" }],
+      take: limit,
+    });
+    return rows.map((c) => ({
+      id: c.id,
+      celular: c.celular,
+      estado: c.estado,
+      pausadoHasta: c.pausadoHasta,
+      ultimoMensajeCliente: c.ultimoMensajeCliente,
+      updatedAt: c.updatedAt,
+      enReserva: c.flujoReserva != null,
+    }));
+  });
+}
+
+/**
+ * Correos del personal que atiende clientes (ADMIN/ASESOR) de una barbería, para avisar de un
+ * handoff. `User` es tabla de plataforma (unscoped): se consulta con el cliente base.
+ */
+export function listStaffEmailsForHandoff(
+  base: PrismaClient,
+  tenantId: string,
+): Promise<{ name: string; email: string }[]> {
+  return base.user.findMany({
+    where: { tenantId, role: { in: ["ADMIN", "ASESOR"] } },
+    select: { name: true, email: true },
+    orderBy: { role: "asc" },
+  });
+}
