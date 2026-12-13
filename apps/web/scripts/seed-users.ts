@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(here, "../../../.env"), quiet: true });
 
 const TENANT_ID = "tenant_demo";
+const PELU_TENANT_ID = "tenant_pelu_demo";
 const PASSWORD = "Barberia2026*";
 
 interface StaffSeed {
@@ -49,6 +50,14 @@ const STAFF: StaffSeed[] = [
     role: "BARBERO",
     tenantId: TENANT_ID,
     barberId: "barb_demo_1",
+  },
+  {
+    // Admin de la peluquería de ejemplo (segundo vertical), para explorar su panel.
+    email: "admin@pelu.local",
+    name: "Admin Salón",
+    role: "ADMIN",
+    tenantId: PELU_TENANT_ID,
+    barberId: null,
   },
 ];
 

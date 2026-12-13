@@ -10,10 +10,14 @@ import type {
 import {
   createStaffInvite,
   createTenant,
+  deleteTenantSecret,
   PlatformError,
   revokeInvite,
+  type SecretKey,
+  SecretError,
   setTenantActivo,
   setTenantFeatureOverride,
+  setTenantSecret,
   StaffInviteError,
   TenantConfigError,
   updateTenantBasics,
@@ -40,10 +44,46 @@ async function requireSuperadmin() {
 }
 
 function fail(e: unknown): { ok: false; error: string } {
-  if (e instanceof PlatformError || e instanceof TenantConfigError || e instanceof StaffInviteError) {
+  if (
+    e instanceof PlatformError ||
+    e instanceof TenantConfigError ||
+    e instanceof StaffInviteError ||
+    e instanceof SecretError
+  ) {
     return { ok: false, error: e.message };
   }
   throw e;
+}
+
+/** Guarda una credencial de integración de la barbería (cifrada). SUPERADMIN. */
+export async function setTenantSecretAction(
+  tenantId: string,
+  clave: SecretKey,
+  valor: string,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await setTenantSecret(prisma, tenantId, clave, valor);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Elimina una credencial de integración de la barbería. SUPERADMIN. */
+export async function deleteTenantSecretAction(
+  tenantId: string,
+  clave: SecretKey,
+): Promise<ActionResult> {
+  if (!(await requireSuperadmin())) return { ok: false, error: "No autorizado." };
+  try {
+    await deleteTenantSecret(prisma, tenantId, clave);
+    revalidatePath(`${LIST_PATH}/${tenantId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 export async function createTenantAction(input: {

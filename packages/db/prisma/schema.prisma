@@ -182,6 +182,7 @@ model Tenant {
   auditLogs            AuditLog[]
   phoneVerifications   PhoneVerification[]
   staffInvites         StaffInvite[]
+  secrets              TenantSecret[]
 }
 
 model TenantFeature {
@@ -328,6 +329,22 @@ model StaffInvite {
 
   @@index([tenantId])
   @@index([email])
+}
+
+// Secretos por barbería (integraciones: WhatsApp, Claude). El valor va cifrado en reposo
+// (AES-256-GCM de sobre, llave maestra en APP_ENCRYPTION_KEY). El valor en claro nunca se almacena.
+model TenantSecret {
+  id        String   @id @default(cuid())
+  tenantId  String
+  clave     String // p. ej. "whatsapp_token", "whatsapp_phone_id", "claude_api_key"
+  payload   String // base64( iv(12) || authTag(16) || ciphertext )
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, clave])
+  @@index([tenantId])
 }
 
 // ============================================================

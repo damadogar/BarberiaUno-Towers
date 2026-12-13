@@ -59,6 +59,9 @@ export * from "./ratings";
 // "Te extrañamos" (§6.4 / Etapa 4): reactivación de clientes inactivos (job).
 export * from "./winback";
 
+// Secretos por barbería (E3.0): credenciales de integraciones cifradas en reposo.
+export * from "./secrets";
+
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 
