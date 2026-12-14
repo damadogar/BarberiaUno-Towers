@@ -72,6 +72,7 @@ export * from "./tenant-config";
 
 // Asesor de estilo (§4.6, Premium): catálogo de estilos + análisis de rostro por cita.
 export * from "./style";
+export * from "./whatsapp-style";
 
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */

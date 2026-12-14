@@ -1,13 +1,22 @@
-import { findTenantForWhatsapp, getTenantIntegrationSecrets, handleInboundMessage } from "@barberia/db";
+import { FEATURES } from "@barberia/core";
+import {
+  findTenantForWhatsapp,
+  getEnabledFeatures,
+  getTenantIntegrationSecrets,
+  handleInboundMessage,
+  type StyleImage,
+} from "@barberia/db";
 
 import { logEvent } from "@/lib/obs";
 import { prisma } from "@/lib/prisma";
 import { tenantOrigin } from "@/lib/tenant-origin";
 import {
   agentRunnerForTenant,
+  downloadWhatsappMedia,
   messagingForTenant,
   notifyHandoff,
   verifyMetaSignature,
+  visionRunnerForTenant,
 } from "@/lib/whatsapp";
 
 export const runtime = "nodejs";
@@ -40,6 +49,7 @@ interface WaMessage {
   id?: string;
   type?: string;
   text?: { body?: string };
+  image?: { id?: string; mime_type?: string };
 }
 interface WaValue {
   metadata?: { phone_number_id?: string };
@@ -91,12 +101,20 @@ export async function POST(req: Request): Promise<Response> {
         const bookingUrl = await tenantOrigin({ slug: tenant.slug, dominio: tenant.dominio });
         const provider = await messagingForTenant(tenant.id, phoneId);
         const runAgent = await agentRunnerForTenant(tenant.id);
+        const enabled = await getEnabledFeatures(prisma, tenant.id);
+        const styleAdvisorEnabled = enabled.has(FEATURES.STYLE_ADVISOR);
+        const runVision = await visionRunnerForTenant(tenant.id);
 
         for (const msg of messages) {
-          if (msg.type && msg.type !== "text") continue; // E3.1: solo texto; interactivos en E3.3
+          // Texto e imagen (la imagen alimenta el asesor de estilo, E6.4); otros tipos se ignoran.
+          if (msg.type && msg.type !== "text" && msg.type !== "image") continue;
           const from = msg.from ? `+${msg.from.replace(/^\+/, "")}` : null;
           if (!from) continue;
           const text = msg.text?.body ?? "";
+          let image: StyleImage | null = null;
+          if (msg.type === "image" && msg.image?.id) {
+            image = await downloadWhatsappMedia(secrets.whatsappToken, msg.image.id);
+          }
 
           const result = await handleInboundMessage({
             base: prisma,
@@ -107,6 +125,9 @@ export async function POST(req: Request): Promise<Response> {
             brandName: tenant.nombre,
             bookingUrl,
             runAgent,
+            image,
+            styleAdvisorEnabled,
+            runVision,
           });
 
           for (const body of result.replies) {

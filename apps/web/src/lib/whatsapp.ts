@@ -6,9 +6,14 @@ import {
   type AgentContext,
   type AgentDecision,
   buildAgentSystemPrompt,
+  buildVisionSystemPrompt,
   parseAgentReply,
 } from "@barberia/core";
-import { getTenantIntegrationSecrets, listStaffEmailsForHandoff } from "@barberia/db";
+import {
+  getTenantIntegrationSecrets,
+  listStaffEmailsForHandoff,
+  type StyleImage,
+} from "@barberia/db";
 import {
   AnthropicLlmProvider,
   MetaWhatsappProvider,
@@ -22,9 +27,14 @@ import { prisma } from "./prisma";
 
 /** Modelo para el agente de WhatsApp (barato y rápido; sirve para clasificar y redactar breve). */
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-haiku-5-5";
+/** Modelo de visión para el asesor de estilo (§4.6): clasifica el rostro a partir de la selfie. */
+const VISION_MODEL = process.env.CLAUDE_VISION_MODEL ?? "claude-sonnet-5-5";
 
 /** Firma del callback de IA que consume `handleInboundMessage`. */
 export type AgentRunner = (ctx: AgentContext, text: string) => Promise<AgentDecision | null>;
+
+/** Firma del callback de visión que consume el asesor de estilo. */
+export type VisionRunner = (images: StyleImage[]) => Promise<string>;
 
 /**
  * Proveedor de mensajería **por barbería**: usa el token cifrado del tenant + su Phone Number ID
@@ -60,6 +70,55 @@ export async function agentRunnerForTenant(tenantId: string): Promise<AgentRunne
       maxTokens: 400,
     });
     return parseAgentReply(result.text);
+  };
+}
+
+/** Versión del Graph API de Meta para descargar media. */
+const META_GRAPH_VERSION = process.env.WHATSAPP_API_VERSION ?? "v21.0";
+
+/**
+ * Descarga una imagen entrante de WhatsApp (dos pasos del Graph API: id → URL → bytes) y la devuelve
+ * en base64. Requiere el token del tenant. Devuelve null si no hay token o si algo falla (el asesor
+ * entonces pedirá la foto de nuevo). La imagen no se persiste.
+ */
+export async function downloadWhatsappMedia(
+  token: string | null,
+  mediaId: string,
+): Promise<StyleImage | null> {
+  if (!token) return null;
+  try {
+    const metaRes = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${mediaId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!metaRes.ok) return null;
+    const meta = (await metaRes.json()) as { url?: string; mime_type?: string };
+    if (!meta.url) return null;
+    const binRes = await fetch(meta.url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!binRes.ok) return null;
+    const buf = Buffer.from(await binRes.arrayBuffer());
+    return { base64: buf.toString("base64"), mediaType: meta.mime_type ?? "image/jpeg" };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Visión por barbería (asesor de estilo, §4.6): usa la clave Claude cifrada del tenant con un modelo
+ * de visión. Si no está configurada, devuelve undefined → el asesor avisa que no está disponible.
+ * La foto se procesa para la clasificación y NO se persiste.
+ */
+export async function visionRunnerForTenant(tenantId: string): Promise<VisionRunner | undefined> {
+  const secrets = await getTenantIntegrationSecrets(prisma, tenantId);
+  if (!secrets.claudeApiKey) return undefined;
+  const llm = new AnthropicLlmProvider({ apiKey: secrets.claudeApiKey, model: VISION_MODEL });
+  return async (images) => {
+    const r = await llm.completeWithImages({
+      system: buildVisionSystemPrompt(),
+      prompt: "Clasifica el rostro de la foto para recomendar un corte.",
+      images,
+      maxTokens: 300,
+    });
+    return r.text;
   };
 }
 

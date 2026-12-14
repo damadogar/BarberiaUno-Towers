@@ -19,6 +19,12 @@ import {
   releaseBookingHold,
   startBooking,
 } from "./whatsapp-booking";
+import {
+  advanceStyle,
+  type ChatStyleState,
+  type StyleImage,
+  styleOffer,
+} from "./whatsapp-style";
 
 const HANDOFF_PAUSE_HOURS = 12;
 
@@ -159,6 +165,14 @@ export interface HandleInboundInput {
    * capa de aplicación.
    */
   runAgent?: (ctx: AgentContext, text: string) => Promise<AgentDecision | null>;
+  /** Imagen entrante (selfie del asesor de estilo, E6.4); null si el mensaje es solo texto. No se persiste. */
+  image?: StyleImage | null;
+  /** true si la barbería tiene el módulo Asesor de estilo (Premium). Habilita la oferta tras reservar. */
+  styleAdvisorEnabled?: boolean;
+  /** Versión de la política de datos, para el consentimiento de uso de foto. Por defecto "v1". */
+  versionPolitica?: string;
+  /** Llama al modelo de visión por barbería (Claude Sonnet); undefined = sin IA de visión. */
+  runVision?: (images: StyleImage[]) => Promise<string>;
 }
 
 export interface HandleInboundResult {
@@ -201,22 +215,34 @@ export async function handleInboundMessage(
   });
   const { convo, zona } = loaded;
   const flujo = (convo.flujoReserva as unknown as ChatBookingState | null) ?? null;
+  const estiloState = (convo.flujoEstilo as unknown as ChatStyleState | null) ?? null;
 
   let replies: string[] = [];
   let estado: "BOT" | "ASESOR" = convo.estado;
   let pausadoHasta: Date | null = convo.pausadoHasta;
   let handedOff = false;
   let nextFlujo: ChatBookingState | null = flujo;
+  let nextEstilo: ChatStyleState | null = estiloState;
 
   const deps = { base, tenantId, celular, now, tz: zona, bookingUrl: input.bookingUrl };
+  const styleDeps = {
+    base,
+    tenantId,
+    versionPolitica: input.versionPolitica ?? "v1",
+    runVision: input.runVision,
+  };
+
+  const handoff = () => {
+    estado = "ASESOR";
+    pausadoHasta = new Date(now.getTime() + (input.handoffPauseHours ?? HANDOFF_PAUSE_HOURS) * 3_600_000);
+    handedOff = true;
+  };
 
   if (flujo) {
     if (wantsHuman(input.text)) {
       // Salida a un humano en medio de la reserva: cancela el flujo, libera el apartado y deriva.
       await releaseBookingHold(base, tenantId, flujo.holdToken);
-      estado = "ASESOR";
-      pausadoHasta = new Date(now.getTime() + (input.handoffPauseHours ?? HANDOFF_PAUSE_HOURS) * 3_600_000);
-      handedOff = true;
+      handoff();
       nextFlujo = null;
       replies = [
         "Claro, le aviso a una persona del equipo para que te atienda por aquí. 🙌 Dejé tu reserva sin confirmar; cuando quieras puedes retomarla escribiendo *reservar*.",
@@ -226,6 +252,22 @@ export async function handleInboundMessage(
       const r = await advanceBooking(deps, flujo, input.text);
       replies = r.replies;
       nextFlujo = r.nextState;
+      // Al confirmar, ofrece el asesor de estilo si el módulo está habilitado (§4.6).
+      if (r.nextState === null && r.confirmedAppointmentId && input.styleAdvisorEnabled) {
+        const offer = styleOffer(r.confirmedAppointmentId);
+        replies = [...replies, ...offer.replies];
+        nextEstilo = offer.nextState;
+      }
+    }
+  } else if (estiloState) {
+    if (wantsHuman(input.text)) {
+      handoff();
+      nextEstilo = null;
+      replies = ["Claro, le aviso a una persona del equipo para que te atienda por aquí. 🙌"];
+    } else {
+      const r = await advanceStyle(styleDeps, estiloState, input.text, input.image ?? null);
+      replies = r.replies;
+      nextEstilo = r.nextState;
     }
   } else {
     const businessOpen = await withTenant(base, tenantId, (tx) =>
@@ -287,6 +329,8 @@ export async function handleInboundMessage(
         ultimoMensajeCliente: now,
         flujoReserva:
           nextFlujo === null ? Prisma.DbNull : (nextFlujo as unknown as Prisma.InputJsonValue),
+        flujoEstilo:
+          nextEstilo === null ? Prisma.DbNull : (nextEstilo as unknown as Prisma.InputJsonValue),
       },
     });
     await tx.messageLog.create({
@@ -294,7 +338,7 @@ export async function handleInboundMessage(
         tenantId,
         conversationId: convo.id,
         direccion: "ENTRANTE",
-        tipo: "TEXTO",
+        tipo: input.image ? "IMAGEN" : "TEXTO",
         waMessageId: input.waMessageId ?? null,
       },
     });

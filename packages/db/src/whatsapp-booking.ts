@@ -42,6 +42,8 @@ export interface BookingStepResult {
   replies: string[];
   /** null = el flujo terminó (completado o cancelado). */
   nextState: ChatBookingState | null;
+  /** Id de la cita recién creada (solo al confirmar con éxito); habilita ofrecer el asesor de estilo. */
+  confirmedAppointmentId?: string;
 }
 
 const MAX_SLOTS = 8;
@@ -300,8 +302,9 @@ async function stepConfirmar(
     aceptaDatos: true,
   });
 
+  let appointmentId: string;
   try {
-    await createAppointment(deps.base, deps.tenantId, {
+    const appt = await createAppointment(deps.base, deps.tenantId, {
       barberId: state.barberId!,
       serviceId: state.serviceId!,
       customerId: customer.id,
@@ -309,6 +312,7 @@ async function stepConfirmar(
       origen: "WHATSAPP",
       holdToken: state.holdToken,
     });
+    appointmentId = appt.id;
   } catch {
     await releaseHold(deps, state.holdToken);
     return {
@@ -324,6 +328,7 @@ async function stepConfirmar(
       `✅ ¡Listo, ${nombre}! Tu cita de ${state.serviceNombre} con ${state.barberNombre} quedó para el ${fecha} a las ${hora}.\nSi necesitas cambiarla, escríbenos por aquí. ¡Te esperamos! 💈`,
     ],
     nextState: null,
+    confirmedAppointmentId: appointmentId,
   };
 }
 
