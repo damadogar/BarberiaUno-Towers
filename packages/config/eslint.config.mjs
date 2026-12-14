@@ -16,6 +16,16 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Convención: un argumento o variable con prefijo `_` es intencionalmente no usado (p. ej. un
+    // parámetro exigido por una interfaz que una implementación concreta ignora).
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
+      ],
+    },
+  },
+  {
     // Scripts de Node en JS plano (.mjs): declara los globals del runtime para `no-undef`.
     files: ["**/*.mjs"],
     languageOptions: {

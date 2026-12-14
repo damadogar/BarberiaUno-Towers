@@ -70,6 +70,9 @@ export * from "./whatsapp-booking";
 // Marca y contenido público por tenant (white-label, MT-2): lectura/escritura con merge seguro.
 export * from "./tenant-config";
 
+// Asesor de estilo (§4.6, Premium): catálogo de estilos + análisis de rostro por cita.
+export * from "./style";
+
 export interface CreatePrismaClientOptions {
   /** Cadena de conexión; por defecto toma process.env.DATABASE_URL. */
   connectionString?: string;
