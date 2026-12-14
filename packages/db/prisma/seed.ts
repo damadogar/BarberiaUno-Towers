@@ -267,6 +267,24 @@ async function main(): Promise<void> {
     });
   }
 
+  // 5) Catálogo de estilos del asesor (Premium, §4.6), etiquetado por rostro y cabello.
+  const ESTILOS = [
+    { nombre: "Fade medio con barba", formasRostro: ["ovalado", "cuadrado"], tiposCabello: ["liso", "ondulado"], incluyeBarba: true },
+    { nombre: "Pompadour clásico", formasRostro: ["ovalado", "alargado"], tiposCabello: ["ondulado"], incluyeBarba: false },
+    { nombre: "Crew cut", formasRostro: ["cuadrado", "redondo"], tiposCabello: ["liso", "rizado"], incluyeBarba: false },
+    { nombre: "Texturizado desordenado", formasRostro: ["corazon", "diamante"], tiposCabello: ["ondulado", "rizado"], incluyeBarba: false },
+    { nombre: "Afro definido", formasRostro: ["redondo", "ovalado"], tiposCabello: ["crespo"], incluyeBarba: false },
+    { nombre: "Barba completa esculpida", formasRostro: ["alargado", "triangular"], tiposCabello: ["liso", "ondulado"], incluyeBarba: true },
+  ];
+  for (let i = 0; i < ESTILOS.length; i++) {
+    const e = ESTILOS[i]!;
+    await prisma.styleCatalog.upsert({
+      where: { id: `style_demo_${i + 1}` },
+      update: {},
+      create: { id: `style_demo_${i + 1}`, tenantId: tenant.id, ...e },
+    });
+  }
+
   const [barberos, servicios, clientes, horarios] = await Promise.all([
     prisma.barber.count({ where: { tenantId: tenant.id } }),
     prisma.service.count({ where: { tenantId: tenant.id } }),

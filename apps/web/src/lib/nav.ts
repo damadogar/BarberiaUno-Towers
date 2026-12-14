@@ -51,7 +51,12 @@ export const NAV_ITEMS: NavItem[] = [
     feature: FEATURES.SCHEDULED_REPORTS,
     roles: ADMINS,
   },
-  { label: "Asesor de estilo", href: "/panel/estilo", feature: FEATURES.STYLE_ADVISOR, roles: ALL },
+  {
+    label: "Asesor de estilo",
+    href: "/panel/estilo",
+    feature: FEATURES.STYLE_ADVISOR,
+    roles: ["ADMIN"],
+  },
   { label: "Usuarios", href: "/panel/usuarios", roles: ["ADMIN"] },
   { label: "Configuración", href: "/panel/configuracion", roles: ["ADMIN"] },
 ];

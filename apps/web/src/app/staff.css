@@ -382,6 +382,29 @@
   border-color: var(--vino-strong);
   background: var(--vino-bg);
 }
+/* Chip seleccionable (multiselección de etiquetas): botón que se enciende en latón. */
+.staff-chip--sel {
+  cursor: pointer;
+  text-transform: capitalize;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.staff-chip--sel:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+.staff-chip--sel[data-on="true"] {
+  color: var(--carbon-950, #16140f);
+  border-color: var(--acero);
+  background: var(--acero);
+  font-weight: 600;
+}
+.staff-chip--sel:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--acero-rgb), 0.4);
+}
 .staff-metric {
   font-family: var(--font-head);
   font-weight: 400;
