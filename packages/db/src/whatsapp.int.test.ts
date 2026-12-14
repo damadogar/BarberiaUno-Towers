@@ -8,6 +8,7 @@ import type { AgentDecision } from "@barberia/core";
 
 import {
   buildAgentContext,
+  countWaitingConversations,
   createPrismaClient,
   handleInboundMessage,
   listConversations,
@@ -220,5 +221,31 @@ describe("agente con IA (E3.4)", () => {
     });
     expect(r.estado).toBe("BOT");
     expect(r.replies[0]).toContain("Reservar");
+  });
+});
+
+describe("cabos de la Etapa 3", () => {
+  it("permite salir a un asesor en medio de la reserva", async () => {
+    const cel = "+573009990001";
+    // Simula una reserva en curso (con un apartado inexistente: liberar no falla).
+    await base.conversation.create({
+      data: { tenantId, celular: cel, estado: "BOT", flujoReserva: { paso: "HORA", holdToken: "nope" } },
+    });
+    const r = await handleInboundMessage({
+      base,
+      tenantId,
+      celular: cel,
+      text: "mejor necesito ayuda de una persona",
+      ...ctx,
+    });
+    expect(r.estado).toBe("ASESOR");
+    expect(r.handedOff).toBe(true);
+    const convo = await base.conversation.findFirst({ where: { tenantId, celular: cel } });
+    expect(convo?.flujoReserva).toBeNull();
+  });
+
+  it("cuenta las conversaciones que esperan asesor", async () => {
+    const n = await countWaitingConversations(base, tenantId);
+    expect(n).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { routeInbound, type BotContext, type InboundTurn } from "./router";
+import { routeInbound, wantsHuman, type BotContext, type InboundTurn } from "./router";
 
 const ctx: BotContext = {
   brandName: "BarberDemo",
@@ -85,5 +85,19 @@ describe("router de conversación de WhatsApp", () => {
     expect(r.estado).toBe("BOT");
     expect(r.handedOff).toBe(false);
     expect(r.intent).toBe("RESERVAR");
+  });
+});
+
+describe("wantsHuman", () => {
+  it("detecta petición de ayuda humana", () => {
+    expect(wantsHuman("quiero hablar con un asesor")).toBe(true);
+    expect(wantsHuman("necesito ayuda de una persona")).toBe(true);
+    expect(wantsHuman("un humano por favor")).toBe(true);
+  });
+
+  it("no dispara con reservar ni con mensajes normales", () => {
+    expect(wantsHuman("ayuda para reservar")).toBe(false);
+    expect(wantsHuman("quiero un corte")).toBe(false);
+    expect(wantsHuman("1")).toBe(false);
   });
 });

@@ -351,8 +351,17 @@ function resumen(state: ChatBookingState): string {
 }
 
 async function releaseHold(deps: BookingDeps, token: string | undefined): Promise<void> {
-  if (!token) return;
-  await withTenant(deps.base, deps.tenantId, async (tx) => {
+  await releaseBookingHold(deps.base, deps.tenantId, token);
+}
+
+/** Libera un apartado por su token (al cancelar o salir del flujo). Sin token, no hace nada. */
+export function releaseBookingHold(
+  base: PrismaClient,
+  tenantId: string,
+  token: string | undefined,
+): Promise<void> {
+  if (!token) return Promise.resolve();
+  return withTenant(base, tenantId, async (tx) => {
     await tx.slotHold.deleteMany({ where: { token } });
   });
 }

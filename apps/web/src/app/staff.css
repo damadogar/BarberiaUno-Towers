@@ -299,6 +299,19 @@
   color: #fff;
   font-weight: 500;
 }
+/* Aviso in-app (conversaciones esperando asesor): vino solo para estados. */
+.staff-nav__badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: var(--vino-ink);
+  background: var(--vino-strong);
+}
 .staff-nav__link[aria-current="page"]::before {
   content: "";
   position: absolute;

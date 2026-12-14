@@ -9,6 +9,8 @@ export interface NavItem {
   roles?: StaffRole[];
   /** Ítem de PLATAFORMA (red): solo lo ve el SUPERADMIN; el resto del personal nunca. */
   platform?: boolean;
+  /** Contador de aviso in-app (p. ej. conversaciones esperando asesor); se fija en el layout. */
+  badge?: number;
 }
 
 const ALL: StaffRole[] = [...STAFF_ROLES];

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type NavItem = { href: string; label: string };
+type NavItem = { href: string; label: string; badge?: number };
 
 // Navegación del panel con marcado de la sección activa (acento acero).
 // Activo = la ruta actual es el enlace o cuelga de él (p. ej. /panel/agenda/…).
@@ -24,7 +24,15 @@ export function PanelNav({ items }: { items: NavItem[] }) {
           className="staff-nav__link"
           aria-current={isActive(item.href) ? "page" : undefined}
         >
-          {item.label}
+          <span>{item.label}</span>
+          {item.badge && item.badge > 0 ? (
+            <span
+              className="staff-nav__badge"
+              aria-label={`${item.badge} esperando atención`}
+            >
+              {item.badge > 99 ? "99+" : item.badge}
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

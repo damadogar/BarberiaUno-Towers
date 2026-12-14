@@ -1,6 +1,6 @@
 import type { Feature } from "@barberia/core";
-import { evaluatePanelAccess } from "@barberia/core";
-import { getEnabledFeatures, logDeniedAccess } from "@barberia/db";
+import { evaluatePanelAccess, FEATURES } from "@barberia/core";
+import { countWaitingConversations, getEnabledFeatures, logDeniedAccess } from "@barberia/db";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -80,7 +80,21 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     enabled = features;
   }
 
-  const nav = visibleNav(session.role, enabled);
+  let nav = visibleNav(session.role, enabled);
+
+  // Aviso in-app: contador de conversaciones esperando asesor sobre el ítem "Conversaciones".
+  if (
+    session.tenantId &&
+    (session.role === "ADMIN" || session.role === "ASESOR") &&
+    enabled.has(FEATURES.WHATSAPP_AGENT)
+  ) {
+    const waiting = await countWaitingConversations(prisma, session.tenantId).catch(() => 0);
+    if (waiting > 0) {
+      nav = nav.map((i) =>
+        i.href === "/panel/conversaciones" ? { ...i, badge: waiting } : i,
+      );
+    }
+  }
 
   return (
     <div className="staff staff-panel">

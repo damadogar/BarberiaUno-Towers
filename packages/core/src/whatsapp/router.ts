@@ -147,3 +147,12 @@ export function routeInbound(turn: InboundTurn, ctx: BotContext): RouterOutcome 
 function base(estado: ConversationStateId, replies: string[], intent: BotIntent): RouterOutcome {
   return { estado, pausadoHasta: null, replies, handedOff: false, intent };
 }
+
+/**
+ * ¿El mensaje pide ayuda humana? Se usa para permitir salir a un asesor incluso en medio del flujo
+ * de reserva paso a paso. No dispara con una petición de reservar (p. ej. "ayuda para agendar").
+ */
+export function wantsHuman(text: string): boolean {
+  const t = normalize(text);
+  return matchesAny(t, KW_ASESOR) && !matchesAny(t, KW_RESERVAR);
+}

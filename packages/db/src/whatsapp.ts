@@ -5,6 +5,7 @@ import {
   formatHourLabel,
   localFromUtc,
   routeInbound,
+  wantsHuman,
   weekdayOf,
 } from "@barberia/core";
 
@@ -15,6 +16,7 @@ import { type TenantTransactionClient, withTenant } from "./tenant";
 import {
   advanceBooking,
   type ChatBookingState,
+  releaseBookingHold,
   startBooking,
 } from "./whatsapp-booking";
 
@@ -209,10 +211,22 @@ export async function handleInboundMessage(
   const deps = { base, tenantId, celular, now, tz: zona, bookingUrl: input.bookingUrl };
 
   if (flujo) {
-    // Reserva en curso: avanza el flujo (ignora el menú y la IA).
-    const r = await advanceBooking(deps, flujo, input.text);
-    replies = r.replies;
-    nextFlujo = r.nextState;
+    if (wantsHuman(input.text)) {
+      // Salida a un humano en medio de la reserva: cancela el flujo, libera el apartado y deriva.
+      await releaseBookingHold(base, tenantId, flujo.holdToken);
+      estado = "ASESOR";
+      pausadoHasta = new Date(now.getTime() + (input.handoffPauseHours ?? HANDOFF_PAUSE_HOURS) * 3_600_000);
+      handedOff = true;
+      nextFlujo = null;
+      replies = [
+        "Claro, le aviso a una persona del equipo para que te atienda por aquí. 🙌 Dejé tu reserva sin confirmar; cuando quieras puedes retomarla escribiendo *reservar*.",
+      ];
+    } else {
+      // Reserva en curso: avanza el flujo (ignora el menú y la IA).
+      const r = await advanceBooking(deps, flujo, input.text);
+      replies = r.replies;
+      nextFlujo = r.nextState;
+    }
   } else {
     const businessOpen = await withTenant(base, tenantId, (tx) =>
       computeBusinessOpen(tx, tenantId, now, zona),
@@ -349,6 +363,13 @@ export function listConversations(
       enReserva: c.flujoReserva != null,
     }));
   });
+}
+
+/** Cuántas conversaciones esperan asesor (aviso in-app en el panel). */
+export function countWaitingConversations(base: PrismaClient, tenantId: string): Promise<number> {
+  return withTenant(base, tenantId, (tx) =>
+    tx.conversation.count({ where: { tenantId, estado: "ASESOR" } }),
+  );
 }
 
 /**
