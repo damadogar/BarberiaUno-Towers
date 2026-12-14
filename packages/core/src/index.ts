@@ -7,6 +7,7 @@ export * from "./auth/roles";
 export * from "./customers-csv";
 export * from "./features";
 export * from "./scheduling";
+export * from "./style/advisor";
 export * from "./tenant";
 export * from "./whatsapp/agent";
 export * from "./whatsapp/booking-input";

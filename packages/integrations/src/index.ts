@@ -7,6 +7,7 @@
 export * from "./messaging";
 export * from "./mail";
 export * from "./llm";
+export * from "./style-preview";
 
 import { AnthropicLlmProvider, SimulatedLlmProvider, type LlmProvider } from "./llm";
 import { SimulatedMailProvider, SmtpMailProvider, type MailProvider } from "./mail";
@@ -15,11 +16,17 @@ import {
   SimulatedMessagingProvider,
   type MessagingProvider,
 } from "./messaging";
+import {
+  NullStylePreviewProvider,
+  SimulatedStylePreviewProvider,
+  type StylePreviewProvider,
+} from "./style-preview";
 
 export interface Integrations {
   messaging: MessagingProvider;
   mail: MailProvider;
   llm: LlmProvider;
+  stylePreview: StylePreviewProvider;
 }
 
 /**
@@ -34,7 +41,19 @@ export function createIntegrations(env: NodeJS.ProcessEnv = process.env): Integr
     messaging: buildMessaging(env, log),
     mail: buildMail(env, log),
     llm: buildLlm(env, log),
+    stylePreview: buildStylePreview(env, log),
   };
+}
+
+function buildStylePreview(env: NodeJS.ProcessEnv, log: boolean): StylePreviewProvider {
+  const provider = env.STYLE_PREVIEW_PROVIDER;
+  // Por defecto la prueba virtual está desactivada (proveedor pendiente, §14 — tiene costo por uso).
+  if (!provider || provider === "null") return new NullStylePreviewProvider();
+  if (provider === "simulated") return new SimulatedStylePreviewProvider({ log });
+  console.warn(
+    `[integrations] STYLE_PREVIEW_PROVIDER="${provider}" no reconocido; la prueba virtual queda desactivada.`,
+  );
+  return new NullStylePreviewProvider();
 }
 
 function buildMessaging(env: NodeJS.ProcessEnv, log: boolean): MessagingProvider {
